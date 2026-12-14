@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WinSweep — Limpieza y gestión inteligente para Windows</title>
+  <meta name="description" content="Herramienta gratuita, portátil y 100% local para Windows 10/11: limpieza inteligente, detección de archivos sin uso, gestión de programas e info del sistema.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b82f6'/><path d='M22 6l-8 11M9 17l10 6-4 4-10-6z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/></svg>">
+  <style>
+    :root{color-scheme:dark;--bg:#09090b;--card:#12131a;--hover:#1a1c26;--text:#f4f4f5;--muted:#9698a8;--line:rgba(255,255,255,.09);--blue:#3b82f6;--cyan:#38bdf8;--ok:#10b981}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Segoe UI Variable",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    .glow{position:fixed;inset:0 0 auto;height:420px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 65% 65% at 50% -10%,rgba(59,130,246,.28),rgba(56,189,248,.08) 55%,transparent)}
+    .wrap{max-width:860px;margin:0 auto;padding:56px 20px 64px}
+    header{text-align:center;margin-bottom:44px}
+    .logo{display:inline-flex;align-items:center;gap:12px;font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
+    .pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;color:var(--cyan);background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);margin-bottom:18px}
+    h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:0 0 14px;letter-spacing:-.03em}
+    .sub{color:var(--muted);max-width:600px;margin:0 auto 28px;font-size:17px}
+    .acciones{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+    .btn{display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--text);background:var(--card);transition:background .15s,border-color .15s,transform .15s}
+    .btn:hover{background:var(--hover);border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
+    .btn.primario{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 8px 28px rgba(59,130,246,.28)}
+    .btn.primario:hover{background:#2563eb;border-color:#2563eb}
+    .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .meta{margin-top:14px;font-size:13px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:36px 0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+    .card-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:600;font-size:16px}
+    .card-head svg{width:20px;height:20px;color:var(--cyan);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-top:16px}
+    .box h2{margin:0 0 10px;font-size:16px}
+    .pasos{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+    .pasos li{margin:4px 0}
+    .hash{display:block;margin-top:10px;padding:10px 12px;border-radius:8px;background:#05060a;border:1px solid var(--line);font:12px/1.5 "Cascadia Code",Consolas,monospace;color:#d4d4d8;overflow-wrap:anywhere}
+    .ok{color:var(--ok);font-weight:600}
+    footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--muted);font-size:13px}
+    footer a{color:var(--text);text-decoration:none}footer a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <div class="glow"></div>
+  <main class="wrap">
+    <header>
+      <div class="logo">
+        <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#3b82f6"/>
+          <path d="M22 6l-8 11M9 17l10 6-4 4-10-6z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        WinSweep
+      </div><br>
+      <span class="pill">Windows 10 / 11 (64-bit) · Portátil · 100 % Local y Open Source</span>
+      <h1>Limpia y controla tu Windows sin telemetría</h1>
+      <p class="sub">Analiza archivos residuales, detecta documentos olvidados, revisa qué programas usas realmente y consulta tu hardware desde una interfaz limpia y sin instalación.</p>
+      <div class="acciones">
+        <a class="btn primario" href="https://github.com/carloscastelloteab/WinSweep/releases/latest/download/WinSweep-win64.zip">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Descargar WinSweep v1.0.0 (.zip)
+        </a>
+        <a class="btn" href="https://github.com/carloscastelloteab/WinSweep#readme" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Documentación
+        </a>
+        <a class="btn" href="https://github.com/carloscastelloteab/WinSweep" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          GitHub
+        </a>
+      </div>
+      <div class="meta">Versión v1.0.0 · 8,34 MB · Sin instalador ni procesos ocultos · <span class="ok">Sin rastreo</span></div>
+    </header>
+
+    <section class="grid" aria-label="Funciones principales">
+      <article class="card">
+        <div class="card-head"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Limpieza inteligente</div>
+        <p>Presets rápidos (Básico, Profundo y Solo análisis) para temporales, informes de errores, Windows Update y caché de Chrome, Edge, Brave, Opera, Firefox, Discord y Spotify.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg>Archivos sin uso</div>
+        <p>Escanea Descargas, Documentos y Escritorio con filtros por extensión, tamaño mínimo y antigüedad. Todo lo seleccionado pasa primero por la Papelera de reciclaje.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Gestión de programas</div>
+        <p>Lista aplicaciones Win32 y Microsoft Store detectando señales de uso reciente en Windows (UserAssist) y permitiendo lanzar el desinstalador directamente.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>Info del sistema</div>
+        <p>Consulta CPU, GPU, memoria RAM, estado real de cada unidad de disco y tamaño de la Papelera, con botón para reiniciar como Administrador cuando lo necesites.</p>
+      </article>
+    </section>
+
+    <section class="box">
+      <h2>Cómo empezar en 3 pasos</h2>
+      <ol class="pasos">
+        <li>Descarga <strong>WinSweep-win64.zip</strong> y descomprímelo (clic derecho → <em>Extraer todo...</em>).</li>
+        <li>Abre la carpeta <strong>WinSweep</strong> y haz doble clic en <strong>WinSweep.exe</strong>.</li>
+        <li>Si Windows SmartScreen muestra un aviso al ser software libre sin firma comercial, pulsa <em>Más información → Ejecutar de todas formas</em>.</li>
+      </ol>
+      <code class="hash">SHA-256 (v1.0.0): 116BEAB46B534CC19C077006E953DEED8C63D909FBE3716523104937655D9F04</code>
+    </section>
+
+    <footer>
+      <span>WinSweep · Licencia MIT · Hecho por Carlos Castellote</span>
+      <span>
+        <a href="https://github.com/carloscastelloteab/WinSweep/releases">Todas las versiones</a> ·
+        <a href="https://github.com/carloscastelloteab/WinSweep/issues">Reportar fallo</a>
+      </span>
+    </footer>
+  </main>
+</body>
+</html>
