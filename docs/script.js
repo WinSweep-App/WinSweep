@@ -86,10 +86,12 @@ const TRADUCCIONES = {
     's3.desc': 'Abre la carpeta extraída y ejecuta WinSweep.exe para abrir el panel en tu navegador.',
     'start.warnTitle': 'Nota sobre Windows SmartScreen:',
     'start.warnBody': 'Al ser software libre sin certificado comercial de firma digital, Windows puede mostrar «Windows protegió su PC». Pulsa «Más información → Ejecutar de todas formas», o compila el código fuente directamente desde GitHub.',
-    'footer.copy': 'WinSweep · Licencia MIT · Proyecto mantenido por WinSweep-App',
     'footer.releases': 'Versiones',
     'footer.docs': 'Documentación',
     'footer.issues': 'Reportar fallo',
+    'footer.license': 'Licencia MIT',
+    'footer.credit': '© 2026 Creado y Diseñado por <a href="https://github.com/carloscastelloteab" target="_blank" rel="noopener noreferrer">CompraPan</a> · WinSweep',
+    'footer.tag': '100 % Local · Sin telemetría · Windows 10/11',
 
     /* docs.html */
     'doc.nav.home': 'Inicio',
@@ -263,10 +265,12 @@ const TRADUCCIONES = {
     's3.desc': 'Open the extracted folder and run WinSweep.exe to open the dashboard in your browser.',
     'start.warnTitle': 'Windows SmartScreen notice:',
     'start.warnBody': 'Because this is free open-source software without a commercial code-signing certificate, Windows may show "Windows protected your PC". Click "More info → Run anyway", or build from source on GitHub.',
-    'footer.copy': 'WinSweep · MIT License · Maintained by WinSweep-App',
     'footer.releases': 'Releases',
     'footer.docs': 'Documentation',
     'footer.issues': 'Report an issue',
+    'footer.license': 'MIT License',
+    'footer.credit': '© 2026 Created and Designed by <a href="https://github.com/carloscastelloteab" target="_blank" rel="noopener noreferrer">CompraPan</a> · WinSweep',
+    'footer.tag': '100% Local · Zero Telemetry · Windows 10/11',
 
     /* docs.html */
     'doc.nav.home': 'Home',
@@ -368,7 +372,7 @@ function aplicarIdioma(idioma) {
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const clave = el.getAttribute('data-i18n');
     if (!diccionario[clave]) return;
-    if (clave.startsWith('doc.')) {
+    if (clave.startsWith('doc.') || clave === 'footer.credit') {
       el.innerHTML = diccionario[clave];
     } else {
       el.textContent = diccionario[clave];
@@ -470,4 +474,38 @@ if (docLinks.length && docSections.length && 'IntersectionObserver' in window) {
   });
 }
 
+/* Consulta asíncrona de estrellas en GitHub con caché de sesión y respaldo silencioso */
+async function cargarEstrellasGitHub() {
+  const contadores = document.querySelectorAll('[data-gh-stars]');
+  if (!contadores.length) return;
+
+  const pintar = (n) => {
+    const texto = n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+    contadores.forEach((el) => { el.textContent = texto; });
+  };
+
+  try {
+    const cache = sessionStorage.getItem('winsweep_gh_stars');
+    if (cache !== null) {
+      pintar(Number(cache) || 0);
+      return;
+    }
+  } catch {}
+
+  try {
+    const res = await fetch('https://api.github.com/repos/WinSweep-App/WinSweep', {
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data.stargazers_count === 'number') {
+      pintar(data.stargazers_count);
+      try {
+        sessionStorage.setItem('winsweep_gh_stars', String(data.stargazers_count));
+      } catch {}
+    }
+  } catch {}
+}
+
 aplicarIdioma(detectarIdiomaInicial());
+cargarEstrellasGitHub();
