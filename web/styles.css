@@ -1,0 +1,49 @@
+:root{color-scheme:dark;--f:#09090b;--c:#12131a;--h:#1c1e29;--t:#f4f4f5;--s:#9698a8;--l:#ffffff14;--a:#3b82f6;--a2:#38bdf8;--ok:#10b981;--av:#f59e0b;--no:#ef4444}
+:root[data-t=light]{color-scheme:light;--f:#f6f7fb;--c:#fff;--h:#eef1f8;--t:#16171f;--s:#5f6274;--l:#0000001a;--a2:#0369a1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--f);color:var(--t);font:14px/1.5 "Segoe UI Variable",Inter,"Segoe UI",system-ui,sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:250px;padding:20px 14px;background:var(--c);border-right:1px solid var(--l);display:flex;flex-direction:column;gap:12px;z-index:2}
+h1{display:flex;align-items:center;gap:10px;font-size:19px;margin:0}h2{font-size:26px;margin:0 0 6px}
+small,p{color:var(--s)}
+nav{display:flex;flex-direction:column;gap:3px;flex:1}
+nav button{display:flex;gap:10px;align-items:center;text-align:left;border-color:transparent;background:none}
+nav button.activo{background:var(--h);border-color:var(--l);color:var(--a2)}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+main{margin-left:250px;padding:34px 32px 110px;position:relative;isolation:isolate;min-height:100vh}
+main::before{content:"";position:absolute;inset:0 0 auto;height:320px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 50% 0,#3b82f633,#6366f114 55%,transparent)}
+button,input,select{font:inherit;color:inherit;background:var(--c);border:1px solid var(--l);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button:hover{background:var(--h)}
+.primario,.primario:hover{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}
+.tarjeta{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:16px}
+.tarjeta b{display:block;font-size:18px;overflow-wrap:anywhere}
+button.tarjeta{text-align:left}button.tarjeta:hover{border-color:var(--a)}
+.fila{display:flex;gap:14px;align-items:center;background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px 16px;margin:8px 0}
+.fila:hover{background:var(--h)}.fila>div{flex:1}.fila p{margin:0}
+input.sw{appearance:none;width:42px;height:24px;padding:0;border-radius:20px;background:var(--h);position:relative;cursor:pointer;flex:none}
+input.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--s);transition:.2s}
+input.sw:checked{background:var(--a)}input.sw:checked::after{left:21px;background:#fff}
+.barra{height:6px;border-radius:4px;background:var(--h);overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .3s}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:center}
+.consola{background:#05060a;color:#d4d4d8;border:1px solid var(--l);border-radius:12px;padding:12px 16px;margin-top:16px}
+#log{height:180px;overflow:auto;font:12px/1.7 "Cascadia Code",Consolas,monospace;overflow-wrap:anywhere}
+.SCAN{color:#38bdf8}.OK{color:#10b981}.WARN{color:#f59e0b}.INFO{color:#a1a1aa}
+.tabla{max-height:60vh;overflow:auto;background:var(--c);border:1px solid var(--l);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--l)}
+th{position:sticky;top:0;background:var(--c);cursor:pointer}
+tr:hover td{background:var(--h)}td.ruta{overflow-wrap:anywhere}
+.badge{display:inline-block;align-self:flex-start;border:1px solid;border-radius:20px;padding:0 9px;font-size:12px;color:var(--av)}
+.ok{color:var(--ok)}.no{color:var(--no)}
+footer{position:fixed;left:250px;right:0;bottom:0;padding:12px 32px;background:color-mix(in srgb,var(--c) 78%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--l);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+footer[hidden]{display:none}
+dialog{background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:14px;max-width:440px}
+dialog[open],#toast div{animation:entra .2s}
+dialog::backdrop{background:#000a}
+dialog form{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;right:16px;bottom:90px;z-index:3}
+#toast div{background:var(--h);border:1px solid var(--l);border-radius:8px;padding:10px 14px;margin-top:8px}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:760px){aside{position:static;width:auto}main{margin:0;padding:20px 16px 130px}footer{left:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

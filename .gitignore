@@ -1,0 +1,28 @@
+# Python bytecode y caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# PyInstaller (los .exe van en GitHub Releases, no en el codigo fuente)
+build/
+dist/
+*.spec
+
+# Logs, temporales y pruebas locales
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Editores y sistema operativo (Windows)
+.vscode/
+.idea/
+Thumbs.db
+ehthumbs.db
+Desktop.ini
