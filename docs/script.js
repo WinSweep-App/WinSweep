@@ -1,9 +1,11 @@
 const TRADUCCIONES = {
   es: {
     _title: 'WinSweep — Limpieza y gestión inteligente para Windows 10/11',
+    _docTitle: 'Documentación técnica — WinSweep',
     'nav.features': 'Funciones',
     'nav.security': 'Seguridad',
     'nav.start': 'Cómo empezar',
+    'nav.docs': 'Docs',
     'hero.badge': 'v1.0.0 · Windows 10 / 11 (64-bit) · Open Source',
     'hero.title1': 'Limpia y controla tu Windows',
     'hero.title2': 'sin telemetría ni procesos ocultos',
@@ -16,7 +18,17 @@ const TRADUCCIONES = {
     'mock.nav2': 'Limpieza inteligente',
     'mock.nav3': 'Archivos sin uso',
     'mock.nav4': 'Programas instalados',
-    'mock.nav5': 'Historial',
+    'mock.s.osL': 'Sistema',
+    'mock.s.ramL': 'RAM en uso',
+    'mock.s.upL': 'Encendido',
+    'mock.s.upV': '4.2 horas',
+    'mock.s.diskT': 'Disco local C:',
+    'mock.s.diskD': '184 GB libres de 512 GB (NTFS)',
+    'mock.s.diskS': 'Suficiente',
+    'mock.s.binT': 'Papelera de reciclaje',
+    'mock.s.binD': '312 MB en 19 elementos',
+    'mock.s.binS': 'Consultada',
+    'mock.s.log': 'Hardware y unidades detectadas localmente sin acceso externo',
     'mock.p1t': 'Básico',
     'mock.p1d': 'Temporales y errores',
     'mock.p2t': 'Profundo',
@@ -31,6 +43,16 @@ const TRADUCCIONES = {
     'mock.r3d': 'CrashDumps y Windows Error Reporting',
     'mock.log1': 'Analizando carpetas temporales y cachés locales...',
     'mock.log2': 'Escaneo completado: 2.06 GB listos para revisar',
+    'mock.f.r1': '245 días sin cambios · Descargado',
+    'mock.f.r2': '310 días sin cambios · Mismo tamaño que otro',
+    'mock.f.r3': '198 días sin cambios · No figura en Recientes',
+    'mock.f.bin': 'Papelera',
+    'mock.f.log': 'Los archivos marcados se envían a la Papelera mediante FileSystem.DeleteFile',
+    'mock.p.used': 'Usado',
+    'mock.p.r2': 'Win32 · Sin coincidencias en UserAssist',
+    'mock.p.unused': 'Sin registro',
+    'mock.p.r3': 'Microsoft Store · Paquete Appx',
+    'mock.p.log': 'Cruce de Registro Uninstall + Get-AppxPackage + UserAssist (.exe y .lnk)',
     'features.title': 'Todo lo esencial, sin adornos innecesarios',
     'features.sub': 'Diseñado para darte visibilidad y control total antes de borrar un solo archivo.',
     'f1.title': 'Limpieza inteligente',
@@ -67,13 +89,100 @@ const TRADUCCIONES = {
     'footer.copy': 'WinSweep · Licencia MIT · Proyecto mantenido por WinSweep-App',
     'footer.releases': 'Versiones',
     'footer.docs': 'Documentación',
-    'footer.issues': 'Reportar fallo'
+    'footer.issues': 'Reportar fallo',
+
+    /* docs.html */
+    'doc.nav.home': 'Inicio',
+    'doc.nav.docs': 'Docs',
+    'doc.g.user': 'Guía de usuario',
+    'doc.l.intro': 'Introducción',
+    'doc.l.start': 'Primeros pasos y SmartScreen',
+    'doc.l.clean': 'Limpieza inteligente',
+    'doc.l.files': 'Archivos sin uso',
+    'doc.l.progs': 'Gestión de programas',
+    'doc.l.sys': 'Info del sistema',
+    'doc.g.dev': 'Desarrollo',
+    'doc.l.arch': 'Arquitectura local (127.0.0.1)',
+    'doc.l.struct': 'Estructura del proyecto',
+    'doc.l.build': 'Compilar desde código fuente',
+    'doc.g.help': 'Ayuda',
+    'doc.l.trouble': 'Solución de problemas',
+    'doc.l.issues': 'Reportar fallos',
+    'doc.copy': 'Copiar',
+    'doc.copied': '¡Copiado!',
+    'doc.s1.h1': 'Documentación técnica de WinSweep',
+    'doc.s1.lead': 'Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.0.',
+    'doc.s1.p1': 'WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code> y subprocesos de PowerShell cuando es necesario consultar paquetes Appx o mover archivos a la Papelera.',
+    'doc.s1.p2': 'Al abrir el ejecutable se inicia un servidor HTTP local en <code>127.0.0.1</code> y se abre la interfaz web en el navegador predeterminado. No realiza peticiones externas ni escribe telemetría; el único archivo persistente que genera es el historial de limpiezas en <code>%LOCALAPPDATA%\\WinSweep\\historial.json</code> (limitado a las últimas 50 operaciones).',
+    'doc.s2.h2': 'Primeros pasos y SmartScreen',
+    'doc.s2.p1': 'WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.0.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.',
+    'doc.s2.li1': 'Descarga <code>WinSweepv1.0.0.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.0/WinSweepv1.0.0.zip">GitHub Releases</a>.',
+    'doc.s2.li2': 'Extrae el contenido completo del archivo comprimido. La carpeta <code>_internal</code> debe permanecer junto a <code>WinSweep.exe</code>.',
+    'doc.s2.li3': 'Ejecuta <code>WinSweep.exe</code>. Si deseas verificar la integridad del archivo antes de abrirlo, comprueba su suma SHA-256 en PowerShell:',
+    'doc.s2.warnT': 'Aviso de Windows Defender SmartScreen',
+    'doc.s2.warnB': 'El binario no cuenta con un certificado comercial de firma de código (Authenticode). Al ejecutarlo por primera vez, Windows puede mostrar el filtro SmartScreen. Pulsa «Más información» y después «Ejecutar de todas formas», o compila el ejecutable localmente desde el código fuente.',
+    'doc.s3.h2': 'Limpieza inteligente',
+    'doc.s3.p1': 'El módulo <code>core/scanner.py</code> recorre las carpetas configuradas en un hilo secundario usando <code>os.scandir</code>. Durante el recorrido ignora enlaces simbólicos, junctions y archivos de OneDrive solo en la nube comprobando la máscara de atributos <code>0x400 | 0x1000 | 0x40000 | 0x400000</code>, además de omitir directorios que contengan una carpeta <code>.git</code>.',
+    'doc.s3.h3a': 'Presets disponibles en la interfaz',
+    'doc.t.preset': 'Preset',
+    'doc.t.cats': 'Categorías activadas',
+    'doc.t.behavior': 'Comportamiento',
+    'doc.s3.pBasic': 'Marca temporales y volcados/informes de errores antiguos.',
+    'doc.s3.pDeep': 'Incluye caché de miniaturas de Explorer y cachés de navegadores y aplicaciones de escritorio.',
+    'doc.s3.none': 'Ninguna automática',
+    'doc.s3.pScan': 'Desmarca todas las categorías de borrado permanente para revisión manual. Conserva archivos marcados en «Archivos sin uso».',
+    'doc.s3.h3b': 'Rutas reales analizadas por categoría',
+    'doc.t.cat': 'Categoría',
+    'doc.t.paths': 'Rutas en Windows',
+    'doc.t.action': 'Acción / Requisitos',
+    'doc.tag.perm': 'Borrado permanente',
+    'doc.tag.admPart': 'Admin parcial',
+    'doc.tag.closeApp': 'Cerrar app',
+    'doc.tag.adm': 'Requiere Admin',
+    'doc.tag.ro': 'Solo informativo',
+    'doc.s3.noteT': 'Control de procesos abiertos y permisos',
+    'doc.s3.noteB': 'Antes de limpiar, <code>core/cleaner.py</code> consulta <code>tasklist</code> y advierte si Chrome, Edge, Firefox, Brave, Opera, Discord, Spotify o Teams están abiertos. Si algún archivo de borrado permanente tiene atributo de solo lectura, intenta retirarlo con <code>os.chmod</code> antes de eliminarlo. Los archivos <code>thumbcache_*.db</code> bloqueados por <code>explorer.exe</code> se registran en la consola como aviso sin abortar el resto de la limpieza.',
+    'doc.s4.h2': 'Archivos sin uso e instaladores',
+    'doc.s4.p1': 'Las rutas reales de <em>Documentos</em>, <em>Escritorio</em> y <em>Descargas</em> se resuelven leyendo <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders</code> (GUID <code>{374DE290-123F-4565-9164-39C4925E467B}</code> para Descargas), por lo que detecta carpetas movidas a otro disco o a OneDrive.',
+    'doc.s4.li1': '<strong>Instaladores antiguos (<code>instaladores</code>):</strong> busca en Descargas extensiones <code>.exe</code>, <code>.msi</code>, <code>.msix</code>, <code>.zip</code>, <code>.rar</code>, <code>.7z</code> e <code>.iso</code> cuya fecha más reciente entre modificación y creación (<code>max(st_mtime, st_ctime)</code>) supere el umbral configurado (180 días por defecto).',
+    'doc.s4.li2': '<strong>Archivos sin uso probable (<code>sin_uso</code>):</strong> analiza Documentos, Escritorio y Descargas excluyendo archivos ocultos o de sistema (<code>0x2 | 0x4</code>), ficheros <code>.ini</code> y <code>.lnk</code>, y nombres presentes en la lista de accesos recientes de Windows (<code>%APPDATA%\\Microsoft\\Windows\\Recent\\*.lnk</code>).',
+    'doc.s4.li3': '<strong>Etiquetas informativas:</strong> marca como <code>Descargado</code> los archivos que conservan el flujo NTFS <code>:Zone.Identifier</code> y como <code>Mismo tamaño que otro</code> los archivos mayores de 1 MB que comparten tamaño exacto en bytes con otro elemento listado.',
+    'doc.s4.warnT': 'Envío seguro a la Papelera de reciclaje',
+    'doc.s4.warnB': 'Los elementos seleccionados en «Instaladores» y «Archivos sin uso» nunca se borran con <code>os.remove</code>: se envían en lote a la Papelera mediante <code>Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile</code> con la opción <code>SendToRecycleBin</code>. La tabla muestra hasta los 500 resultados mayores según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.',
+    'doc.s5.h2': 'Gestión de programas',
+    'doc.s5.p1': 'El módulo <code>core/programs.py</code> unifica en una sola tabla las aplicaciones clásicas Win32 y los paquetes modernos de Microsoft Store.',
+    'doc.s5.li1': '<strong>Programas Win32:</strong> lee las claves <code>Uninstall</code> en <code>HKLM\\SOFTWARE</code>, <code>HKLM\\SOFTWARE\\WOW6432Node</code> y <code>HKCU\\Software</code>, omitiendo componentes internos del sistema (<code>SystemComponent == 1</code>).',
+    'doc.s5.li2': '<strong>Microsoft Store (Appx):</strong> cruza <code>Get-StartApps</code> con <code>Get-AppxPackage</code> filtrando frameworks y paquetes no desinstalables.',
+    'doc.s5.li3': '<strong>Detección de uso (<code>UserAssist</code>):</strong> decodifica en ROT13 las dos claves principales de historial de ejecución del Explorador: ejecutables/UWP (<code>{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}</code>) y accesos directos <code>.lnk</code> (<code>{F4E57C4B-2036-45F0-A9AB-443BCFE33D9F}</code>). Expande GUIDs de carpetas conocidas (incluyendo <code>%LOCALAPPDATA%</code> y <code>%LOCALAPPDATA%\\Programs</code>) y resuelve el destino real de los accesos directos del Menú Inicio y Escritorio.',
+    'doc.s5.li4': '<strong>Desinstalación:</strong> normaliza cadenas MSI cambiando <code>/I</code> por <code>/X</code> y ejecuta el desinstalador con <code>ShellExecuteW</code> (solicitando elevación <code>runas</code> si devuelve error 5 de acceso denegado). Para aplicaciones Store abre <code>ms-settings:appsfeatures</code>.',
+    'doc.s5.p2': 'La columna de uso muestra «Sin registro» cuando no hay entradas en <code>UserAssist</code>; esto actúa como indicio orientativo, ya que servicios, controladores o binarios ejecutados por línea de comandos no pasan por el Explorador.',
+    'doc.s6.h2': 'Info del sistema y privilegios',
+    'doc.s6.p1': '<code>core/system_info.py</code> obtiene el nombre del equipo, versión real de Windows 10/11 (identificando Windows 11 a partir de <code>build &gt;= 22000</code>), CPU desde el Registro, GPU mediante la clase de adaptadores de pantalla <code>{4d36e968-e325-11ce-bfc1-08002be10318}</code>, memoria física con <code>GlobalMemoryStatusEx</code>, tiempo encendido con <code>GetTickCount64</code> y unidades fijas reales mediante <code>GetLogicalDriveStringsW</code> y <code>GetDriveTypeW == 3</code>.',
+    'doc.s6.p2': 'Desde la pestaña de Resumen es posible consultar y vaciar la Papelera (<code>SHQueryRecycleBinW</code> / <code>SHEmptyRecycleBinW</code>) y reiniciar el proceso con privilegios elevados mediante el botón «Reiniciar como Administrador» (<code>ShellExecuteW</code> con verbo <code>runas</code>, cerrando automáticamente la instancia anterior).',
+    'doc.s7.h2': 'Arquitectura local (127.0.0.1)',
+    'doc.s7.p1': '<code>winsweep.py</code> levanta un servidor <code>ThreadingHTTPServer</code> escuchando exclusivamente en <code>127.0.0.1</code> sobre un puerto efímero asignado por el sistema (<code>0</code>).',
+    'doc.s7.li1': '<strong>Control de acceso:</strong> al arrancar genera un token aleatorio de 24 bytes (<code>secrets.token_urlsafe(24)</code>). La carga inicial exige <code>?t=TOKEN</code> y todas las peticiones <code>POST</code> validan la cabecera <code>Host</code> exacta y <code>X-Token</code>; de lo contrario responden <code>403</code>.',
+    'doc.s7.li2': '<strong>Cierre automático (Heartbeat):</strong> un Web Worker en el navegador envía <code>POST /heartbeat</code> cada 3 segundos y un listener lo refuerza al recuperar visibilidad (<code>visibilitychange</code>). Un hilo vigilante en Python cierra el escáner y detiene el servidor automáticamente si pasan 60 segundos sin actividad ni latidos (por ejemplo, al cerrar la pestaña del navegador), evitando procesos huérfanos con <code>--noconsole</code>.',
+    'doc.s8.h2': 'Estructura del proyecto',
+    'doc.s9.h2': 'Compilar desde el código fuente',
+    'doc.s9.p1': 'Requisitos: Python 3.10 o superior en Windows con <code>py</code> disponible en el PATH. Si existe un archivo <code>icono.ico</code> en la raíz, <code>build.bat</code> lo incrusta automáticamente.',
+    'doc.s9.p2': 'El comando interno de <code>build.bat</code> ejecuta <code>py -m PyInstaller --noconfirm --clean --onedir --noconsole --name WinSweep --add-data "web;web" winsweep.py</code>. La resolución de rutas en <code>winsweep.py</code> comprueba <code>sys._MEIPASS</code> para localizar la carpeta <code>web/</code> tanto en desarrollo como empaquetado.',
+    'doc.s10.h2': 'Solución de problemas',
+    'doc.s10.li1': '<strong>Errores de acceso en Temporales o Windows Update:</strong> rutas como <code>C:\\Windows\\Temp</code> o <code>C:\\Windows\\SoftwareDistribution\\Download</code> requieren privilegios elevados. Usa el botón <em>Reiniciar como Administrador</em> en la pestaña Resumen.',
+    'doc.s10.li2': '<strong>Archivos <code>thumbcache_*.db</code> o caché de navegador no eliminados:</strong> Windows Explorer mantiene bloqueadas las miniaturas activas y los navegadores bloquean su caché mientras están abiertos. Cierra el navegador antes de limpiar.',
+    'doc.s10.li3': '<strong>La interfaz no responde tras suspender el equipo:</strong> si el equipo estuvo suspendido más de 60 segundos, el vigilante cerró el servidor local por seguridad. Vuelve a abrir <code>WinSweep.exe</code>.',
+    'doc.s10.li4': '<strong>Al abrir el archivo HTML directo sale error de conexión:</strong> los archivos dentro de <code>web/</code> dependen de la API local de Python. Ejecuta siempre <code>WinSweep.exe</code> o <code>py winsweep.py</code> en lugar de abrir <code>web/index.html</code> directamente.',
+    'doc.s11.h2': 'Reportar fallos',
+    'doc.s11.p1': 'Si encuentras un error de permisos, un fallo de detección en alguna ruta o un problema al empaquetar, abre una incidencia en el repositorio oficial indicando tu versión de Windows (build) y el mensaje exacto de la consola de ejecución:',
+    'doc.s11.link': 'Abrir incidencia en GitHub Issues →'
   },
   en: {
     _title: 'WinSweep — Smart Cleaner & System Utility for Windows 10/11',
+    _docTitle: 'Technical Documentation — WinSweep',
     'nav.features': 'Features',
     'nav.security': 'Security',
     'nav.start': 'Get Started',
+    'nav.docs': 'Docs',
     'hero.badge': 'v1.0.0 · Windows 10 / 11 (64-bit) · Open Source',
     'hero.title1': 'Clean and control your Windows',
     'hero.title2': 'without telemetry or background bloat',
@@ -86,7 +195,17 @@ const TRADUCCIONES = {
     'mock.nav2': 'Smart Cleanup',
     'mock.nav3': 'Unused Files',
     'mock.nav4': 'Installed Programs',
-    'mock.nav5': 'History',
+    'mock.s.osL': 'System',
+    'mock.s.ramL': 'RAM in use',
+    'mock.s.upL': 'Uptime',
+    'mock.s.upV': '4.2 hours',
+    'mock.s.diskT': 'Local Disk C:',
+    'mock.s.diskD': '184 GB free of 512 GB (NTFS)',
+    'mock.s.diskS': 'Healthy',
+    'mock.s.binT': 'Recycle Bin',
+    'mock.s.binD': '312 MB across 19 items',
+    'mock.s.binS': 'Queried',
+    'mock.s.log': 'Hardware and fixed drives detected locally with zero external calls',
     'mock.p1t': 'Basic',
     'mock.p1d': 'Temp files & error logs',
     'mock.p2t': 'Deep',
@@ -101,6 +220,16 @@ const TRADUCCIONES = {
     'mock.r3d': 'CrashDumps & Windows Error Reporting',
     'mock.log1': 'Scanning temporary folders and local caches...',
     'mock.log2': 'Scan completed: 2.06 GB ready to review',
+    'mock.f.r1': '245 days inactive · Downloaded',
+    'mock.f.r2': '310 days inactive · Same size as another file',
+    'mock.f.r3': '198 days inactive · Not listed in Recent',
+    'mock.f.bin': 'Recycle Bin',
+    'mock.f.log': 'Selected files are sent to the Recycle Bin via FileSystem.DeleteFile',
+    'mock.p.used': 'Used',
+    'mock.p.r2': 'Win32 · No matches in UserAssist',
+    'mock.p.unused': 'No record',
+    'mock.p.r3': 'Microsoft Store · Appx package',
+    'mock.p.log': 'Cross-referencing Uninstall Registry + Get-AppxPackage + UserAssist (.exe & .lnk)',
     'features.title': 'Everything essential, zero unnecessary bloat',
     'features.sub': 'Built to give you full visibility and control before deleting a single file.',
     'f1.title': 'Smart Cleanup',
@@ -137,7 +266,92 @@ const TRADUCCIONES = {
     'footer.copy': 'WinSweep · MIT License · Maintained by WinSweep-App',
     'footer.releases': 'Releases',
     'footer.docs': 'Documentation',
-    'footer.issues': 'Report an issue'
+    'footer.issues': 'Report an issue',
+
+    /* docs.html */
+    'doc.nav.home': 'Home',
+    'doc.nav.docs': 'Docs',
+    'doc.g.user': 'User Guide',
+    'doc.l.intro': 'Introduction',
+    'doc.l.start': 'Getting Started & SmartScreen',
+    'doc.l.clean': 'Smart Cleanup',
+    'doc.l.files': 'Unused Files',
+    'doc.l.progs': 'Program Manager',
+    'doc.l.sys': 'System Info',
+    'doc.g.dev': 'Development',
+    'doc.l.arch': 'Local Architecture (127.0.0.1)',
+    'doc.l.struct': 'Project Structure',
+    'doc.l.build': 'Build from Source',
+    'doc.g.help': 'Help',
+    'doc.l.trouble': 'Troubleshooting',
+    'doc.l.issues': 'Report Issues',
+    'doc.copy': 'Copy',
+    'doc.copied': 'Copied!',
+    'doc.s1.h1': 'WinSweep Technical Documentation',
+    'doc.s1.lead': 'Behavioral reference, scanned Windows paths, and project architecture for v1.0.0.',
+    'doc.s1.p1': 'WinSweep is a portable utility for Windows 10 and Windows 11 (64-bit) written in Python using only the standard library and native Win32/Shell API calls via <code>ctypes</code>, plus PowerShell subprocesses when querying Appx packages or moving files to the Recycle Bin.',
+    'doc.s1.p2': 'Launching the executable starts a local HTTP server on <code>127.0.0.1</code> and opens the web UI in your default browser. It makes zero external requests and sends no telemetry; the only persistent file written is the cleanup history at <code>%LOCALAPPDATA%\\WinSweep\\historial.json</code> (capped at the last 50 operations).',
+    'doc.s2.h2': 'Getting Started & SmartScreen',
+    'doc.s2.p1': 'WinSweep is distributed in portable format (<code>--onedir</code>) inside <code>WinSweepv1.0.0.zip</code>. It does not modify the Registry during setup or install background services.',
+    'doc.s2.li1': 'Download <code>WinSweepv1.0.0.zip</code> from <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.0/WinSweepv1.0.0.zip">GitHub Releases</a>.',
+    'doc.s2.li2': 'Extract the entire archive. The <code>_internal</code> folder must remain alongside <code>WinSweep.exe</code>.',
+    'doc.s2.li3': 'Run <code>WinSweep.exe</code>. To verify file integrity beforehand, check its SHA-256 hash in PowerShell:',
+    'doc.s2.warnT': 'Windows Defender SmartScreen Notice',
+    'doc.s2.warnB': 'The binary is not signed with a commercial Authenticode certificate. On first launch, Windows may display the SmartScreen filter. Click "More info" and then "Run anyway", or compile the executable locally from source.',
+    'doc.s3.h2': 'Smart Cleanup',
+    'doc.s3.p1': 'The <code>core/scanner.py</code> module walks configured directories on a background thread using <code>os.scandir</code>. It skips symbolic links, junctions, and cloud-only OneDrive files by checking file attributes <code>0x400 | 0x1000 | 0x40000 | 0x400000</code>, and skips directories containing a <code>.git</code> folder.',
+    'doc.s3.h3a': 'Presets available in the UI',
+    'doc.t.preset': 'Preset',
+    'doc.t.cats': 'Enabled categories',
+    'doc.t.behavior': 'Behavior',
+    'doc.s3.pBasic': 'Selects old temporary files and crash dumps/error reports.',
+    'doc.s3.pDeep': 'Adds Explorer thumbnail cache along with browser and desktop app caches.',
+    'doc.s3.none': 'None selected',
+    'doc.s3.pScan': 'Unchecks all permanent-deletion categories for manual review. Keeps any files selected under "Unused Files".',
+    'doc.s3.h3b': 'Actual Windows paths scanned per category',
+    'doc.t.cat': 'Category',
+    'doc.t.paths': 'Windows paths',
+    'doc.t.action': 'Action / Requirements',
+    'doc.tag.perm': 'Permanent delete',
+    'doc.tag.admPart': 'Partial Admin',
+    'doc.tag.closeApp': 'Close app',
+    'doc.tag.adm': 'Requires Admin',
+    'doc.tag.ro': 'Read-only info',
+    'doc.s3.noteT': 'Running processes and permissions handling',
+    'doc.s3.noteB': 'Before cleaning, <code>core/cleaner.py</code> checks <code>tasklist</code> and warns if Chrome, Edge, Firefox, Brave, Opera, Discord, Spotify, or Teams are running. If a permanent-delete file has the read-only attribute set, WinSweep attempts to clear it via <code>os.chmod</code> before removing it. Locked <code>thumbcache_*.db</code> files held by <code>explorer.exe</code> are logged as warnings without halting the remaining cleanup.',
+    'doc.s4.h2': 'Unused Files & Installers',
+    'doc.s4.p1': 'Actual paths for <em>Documents</em>, <em>Desktop</em>, and <em>Downloads</em> are resolved from <code>HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders</code> (GUID <code>{374DE290-123F-4565-9164-39C4925E467B}</code> for Downloads), supporting relocated drives and OneDrive folders.',
+    'doc.s4.li1': '<strong>Old installers (<code>instaladores</code>):</strong> scans Downloads for <code>.exe</code>, <code>.msi</code>, <code>.msix</code>, <code>.zip</code>, <code>.rar</code>, <code>.7z</code>, and <code>.iso</code> files whose latest timestamp between modification and creation (<code>max(st_mtime, st_ctime)</code>) exceeds the configured threshold (180 days by default).',
+    'doc.s4.li2': '<strong>Likely unused files (<code>sin_uso</code>):</strong> scans Documents, Desktop, and Downloads while excluding hidden/system files (<code>0x2 | 0x4</code>), <code>.ini</code> and <code>.lnk</code> files, and filenames found in Windows Recent items (<code>%APPDATA%\\Microsoft\\Windows\\Recent\\*.lnk</code>).',
+    'doc.s4.li3': '<strong>Informational tags:</strong> flags files retaining the NTFS <code>:Zone.Identifier</code> stream as <code>Descargado</code> (Downloaded), and files over 1 MB matching another listed file byte-for-byte in size.',
+    'doc.s4.warnT': 'Safe Recycle Bin removal',
+    'doc.s4.warnB': 'Items selected under "Installers" and "Unused Files" are never deleted with <code>os.remove</code>: they are sent in batch to the Recycle Bin via <code>Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile</code> with <code>SendToRecycleBin</code>. The table displays up to the 500 largest matches for the active filter, and each row can open its parent folder via <code>explorer /select</code>.',
+    'doc.s5.h2': 'Program Manager',
+    'doc.s5.p1': 'The <code>core/programs.py</code> module merges classic Win32 applications and modern Microsoft Store packages into a single list.',
+    'doc.s5.li1': '<strong>Win32 programs:</strong> reads <code>Uninstall</code> Registry keys under <code>HKLM\\SOFTWARE</code>, <code>HKLM\\SOFTWARE\\WOW6432Node</code>, and <code>HKCU\\Software</code>, filtering out internal components (<code>SystemComponent == 1</code>).',
+    'doc.s5.li2': '<strong>Microsoft Store (Appx):</strong> correlates <code>Get-StartApps</code> with <code>Get-AppxPackage</code>, excluding frameworks and non-removable system packages.',
+    'doc.s5.li3': '<strong>Usage detection (<code>UserAssist</code>):</strong> ROT13-decodes both Explorer execution history keys: executables/UWP (<code>{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}</code>) and <code>.lnk</code> shortcuts (<code>{F4E57C4B-2036-45F0-A9AB-443BCFE33D9F}</code>). Expands known folder GUIDs (including <code>%LOCALAPPDATA%</code> and <code>%LOCALAPPDATA%\\Programs</code>) and resolves shortcut targets from Start Menu and Desktop.',
+    'doc.s5.li4': '<strong>Uninstalling:</strong> normalizes MSI strings by replacing <code>/I</code> with <code>/X</code> and launches the uninstaller via <code>ShellExecuteW</code> (retrying with <code>runas</code> on access-denied error 5). For Store apps it opens <code>ms-settings:appsfeatures</code>.',
+    'doc.s5.p2': 'The usage column displays a "No record" hint when no <code>UserAssist</code> entry exists; this is advisory only, as services, drivers, or CLI-launched binaries do not go through Explorer.',
+    'doc.s6.h2': 'System Info & Privileges',
+    'doc.s6.p1': '<code>core/system_info.py</code> retrieves the machine hostname, real Windows 10/11 version (identifying Windows 11 at <code>build &gt;= 22000</code>), CPU from the Registry, GPU via display adapter class <code>{4d36e968-e325-11ce-bfc1-08002be10318}</code>, physical RAM via <code>GlobalMemoryStatusEx</code>, uptime via <code>GetTickCount64</code>, and fixed drives via <code>GetLogicalDriveStringsW</code> and <code>GetDriveTypeW == 3</code>.',
+    'doc.s6.p2': 'From the Summary tab you can query and empty the Recycle Bin (<code>SHQueryRecycleBinW</code> / <code>SHEmptyRecycleBinW</code>) and restart the backend with elevated privileges using "Restart as Administrator" (<code>ShellExecuteW</code> with <code>runas</code>, automatically shutting down the previous instance).',
+    'doc.s7.h2': 'Local Architecture (127.0.0.1)',
+    'doc.s7.p1': '<code>winsweep.py</code> starts a <code>ThreadingHTTPServer</code> bound exclusively to <code>127.0.0.1</code> on an OS-assigned ephemeral port (<code>0</code>).',
+    'doc.s7.li1': '<strong>Access control:</strong> generates a random 24-byte token (<code>secrets.token_urlsafe(24)</code>) on startup. Initial page load requires <code>?t=TOKEN</code> and all <code>POST</code> requests validate both the exact <code>Host</code> header and <code>X-Token</code>, returning <code>403</code> otherwise.',
+    'doc.s7.li2': '<strong>Auto-shutdown (Heartbeat):</strong> a browser Web Worker sends <code>POST /heartbeat</code> every 3 seconds, reinforced on <code>visibilitychange</code>. A watchdog thread in Python stops the scanner and shuts down the server after 60 seconds without activity or heartbeats (e.g. closing the browser tab), preventing orphan processes under <code>--noconsole</code>.',
+    'doc.s8.h2': 'Project Structure',
+    'doc.s9.h2': 'Build from Source',
+    'doc.s9.p1': 'Requirements: Python 3.10 or newer on Windows with <code>py</code> in PATH. If an <code>icono.ico</code> file exists in the root directory, <code>build.bat</code> embeds it automatically.',
+    'doc.s9.p2': 'Internally, <code>build.bat</code> runs <code>py -m PyInstaller --noconfirm --clean --onedir --noconsole --name WinSweep --add-data "web;web" winsweep.py</code>. Path resolution in <code>winsweep.py</code> checks <code>sys._MEIPASS</code> to locate <code>web/</code> both in development and packaged builds.',
+    'doc.s10.h2': 'Troubleshooting',
+    'doc.s10.li1': '<strong>Access denied in Temp or Windows Update:</strong> paths such as <code>C:\\Windows\\Temp</code> or <code>C:\\Windows\\SoftwareDistribution\\Download</code> require elevated privileges. Use <em>Restart as Administrator</em> in the Summary tab.',
+    'doc.s10.li2': '<strong><code>thumbcache_*.db</code> or browser cache not deleted:</strong> Windows Explorer locks active thumbnail files and browsers lock their cache while running. Close browsers before cleaning.',
+    'doc.s10.li3': '<strong>UI stops responding after PC sleep:</strong> if the system slept for over 60 seconds, the watchdog closed the local server safely. Reopen <code>WinSweep.exe</code>.',
+    'doc.s10.li4': '<strong>Connection error when opening HTML directly:</strong> files inside <code>web/</code> depend on the local Python API. Always run <code>WinSweep.exe</code> or <code>py winsweep.py</code> instead of opening <code>web/index.html</code> directly.',
+    'doc.s11.h2': 'Report Issues',
+    'doc.s11.p1': 'If you encounter a permission issue, a path detection bug, or a packaging error, open an issue in the official repository including your Windows build number and the exact console message:',
+    'doc.s11.link': 'Open an issue on GitHub Issues →'
   }
 };
 
@@ -146,13 +360,19 @@ let idiomaActual = 'es';
 function aplicarIdioma(idioma) {
   idiomaActual = TRADUCCIONES[idioma] ? idioma : 'es';
   const diccionario = TRADUCCIONES[idiomaActual];
+  const esDocs = Boolean(document.querySelector('.docs-layout'));
 
   document.documentElement.lang = idiomaActual;
-  document.title = diccionario._title;
+  document.title = esDocs ? diccionario._docTitle : diccionario._title;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const clave = el.getAttribute('data-i18n');
-    if (diccionario[clave]) el.textContent = diccionario[clave];
+    if (!diccionario[clave]) return;
+    if (clave.startsWith('doc.')) {
+      el.innerHTML = diccionario[clave];
+    } else {
+      el.textContent = diccionario[clave];
+    }
   });
 
   document.querySelectorAll('#lang-toggle [data-lang]').forEach((el) => {
@@ -176,28 +396,78 @@ document.getElementById('lang-toggle')?.addEventListener('click', () => {
   aplicarIdioma(idiomaActual === 'es' ? 'en' : 'es');
 });
 
-const copyBtn = document.getElementById('copy-hash');
-copyBtn?.addEventListener('click', async () => {
-  const hash = document.getElementById('hash-value')?.textContent.trim();
-  if (!hash) return;
-
+async function copiarTexto(texto, boton, claveNormal, claveCopiado) {
+  if (!texto) return;
   try {
-    await navigator.clipboard.writeText(hash);
+    await navigator.clipboard.writeText(texto);
   } catch {
     const area = document.createElement('textarea');
-    area.value = hash;
+    area.value = texto;
     document.body.appendChild(area);
     area.select();
     document.execCommand('copy');
     area.remove();
   }
-
-  copyBtn.textContent = TRADUCCIONES[idiomaActual]['sec.copied'];
-  copyBtn.classList.add('copiado');
+  boton.textContent = TRADUCCIONES[idiomaActual][claveCopiado];
+  boton.classList.add('copiado');
   setTimeout(() => {
-    copyBtn.textContent = TRADUCCIONES[idiomaActual]['sec.copy'];
-    copyBtn.classList.remove('copiado');
+    boton.textContent = TRADUCCIONES[idiomaActual][claveNormal];
+    boton.classList.remove('copiado');
   }, 2000);
+}
+
+const copyHashBtn = document.getElementById('copy-hash');
+copyHashBtn?.addEventListener('click', () => {
+  const hash = document.getElementById('hash-value')?.textContent.trim();
+  copiarTexto(hash, copyHashBtn, 'sec.copy', 'sec.copied');
 });
+
+document.querySelectorAll('.code-copy').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const codigo = btn.closest('.code-block')?.querySelector('pre code')?.textContent;
+    copiarTexto(codigo, btn, 'doc.copy', 'doc.copied');
+  });
+});
+
+/* Pestañas interactivas de la maqueta en index.html */
+const mockTabs = document.querySelectorAll('[data-mock-tab]');
+const mockPanels = document.querySelectorAll('[data-mock-panel]');
+mockTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const objetivo = tab.getAttribute('data-mock-tab');
+    mockTabs.forEach((t) => {
+      const activo = t === tab;
+      t.classList.toggle('active', activo);
+      t.setAttribute('aria-selected', String(activo));
+    });
+    mockPanels.forEach((panel) => {
+      panel.hidden = panel.getAttribute('data-mock-panel') !== objetivo;
+    });
+  });
+});
+
+/* Marcado de sección activa en la barra lateral de docs.html */
+const docLinks = document.querySelectorAll('.docs-link');
+const docSections = document.querySelectorAll('.doc-section');
+if (docLinks.length && docSections.length && 'IntersectionObserver' in window) {
+  const activarEnlace = (id) => {
+    docLinks.forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+    });
+  };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) activarEnlace(entry.target.id);
+    });
+  }, { rootMargin: '-90px 0px -65% 0px' });
+
+  docSections.forEach((sec) => observer.observe(sec));
+  docLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('#')) activarEnlace(href.slice(1));
+    });
+  });
+}
 
 aplicarIdioma(detectarIdiomaInicial());

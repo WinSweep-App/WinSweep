@@ -29,6 +29,7 @@
         <a href="#funciones" data-i18n="nav.features">Funciones</a>
         <a href="#seguridad" data-i18n="nav.security">Seguridad</a>
         <a href="#empezar" data-i18n="nav.start">Cómo empezar</a>
+        <a href="./docs.html" data-i18n="nav.docs">Docs</a>
         <a href="https://github.com/WinSweep-App/WinSweep" target="_blank" rel="noopener">GitHub</a>
         <button id="lang-toggle" class="lang-btn" type="button" aria-label="Cambiar idioma">
           <span data-lang="es" class="activo">ES</span>
@@ -73,60 +74,162 @@
         </div>
 
         <div class="window-body">
-          <aside class="mock-sidebar">
-            <div class="mock-nav-item" data-i18n="mock.nav1">Resumen del equipo</div>
-            <div class="mock-nav-item active" data-i18n="mock.nav2">Limpieza inteligente</div>
-            <div class="mock-nav-item" data-i18n="mock.nav3">Archivos sin uso</div>
-            <div class="mock-nav-item" data-i18n="mock.nav4">Programas instalados</div>
-            <div class="mock-nav-item" data-i18n="mock.nav5">Historial</div>
+          <aside class="mock-sidebar" role="tablist" aria-label="Vistas de demostración">
+            <button type="button" class="mock-nav-item" role="tab" aria-selected="false" data-mock-tab="resumen" data-i18n="mock.nav1">Resumen del equipo</button>
+            <button type="button" class="mock-nav-item active" role="tab" aria-selected="true" data-mock-tab="limpieza" data-i18n="mock.nav2">Limpieza inteligente</button>
+            <button type="button" class="mock-nav-item" role="tab" aria-selected="false" data-mock-tab="archivos" data-i18n="mock.nav3">Archivos sin uso</button>
+            <button type="button" class="mock-nav-item" role="tab" aria-selected="false" data-mock-tab="programas" data-i18n="mock.nav4">Programas instalados</button>
           </aside>
 
           <div class="mock-content">
-            <div class="mock-presets">
-              <div class="mock-preset active">
-                <strong data-i18n="mock.p1t">Básico</strong>
-                <span data-i18n="mock.p1d">Temporales y errores</span>
+            <div class="mock-panel" data-mock-panel="resumen" hidden>
+              <div class="mock-kpis">
+                <div class="mock-kpi">
+                  <span data-i18n="mock.s.osL">Sistema</span>
+                  <strong>Windows 11 (26100)</strong>
+                </div>
+                <div class="mock-kpi">
+                  <span data-i18n="mock.s.ramL">RAM en uso</span>
+                  <strong>7.4 GB / 16.0 GB</strong>
+                </div>
+                <div class="mock-kpi">
+                  <span data-i18n="mock.s.upL">Encendido</span>
+                  <strong data-i18n="mock.s.upV">4.2 horas</strong>
+                </div>
               </div>
-              <div class="mock-preset">
-                <strong data-i18n="mock.p2t">Profundo</strong>
-                <span data-i18n="mock.p2d">Navegadores y apps</span>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <strong data-i18n="mock.s.diskT">Disco local C:</strong>
+                    <span data-i18n="mock.s.diskD">184 GB libres de 512 GB (NTFS)</span>
+                    <div class="mock-bar"><span style="width:64%"></span></div>
+                  </div>
+                  <div class="mock-badge ok" data-i18n="mock.s.diskS">Suficiente</div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong data-i18n="mock.s.binT">Papelera de reciclaje</strong>
+                    <span data-i18n="mock.s.binD">312 MB en 19 elementos</span>
+                  </div>
+                  <div class="mock-badge" data-i18n="mock.s.binS">Consultada</div>
+                </div>
               </div>
-              <div class="mock-preset">
-                <strong data-i18n="mock.p3t">Solo análisis</strong>
-                <span data-i18n="mock.p3d">Revisión manual</span>
+              <div class="mock-console">
+                <div><span class="c-ok">[INFO]</span> <span data-i18n="mock.s.log">Hardware y unidades detectadas localmente sin acceso externo</span></div>
               </div>
             </div>
 
-            <div class="mock-rows">
-              <div class="mock-row">
-                <div>
-                  <strong data-i18n="mock.r1t">Temporales del sistema</strong>
-                  <span data-i18n="mock.r1d">Archivos temporales antiguos · Seguro</span>
+            <div class="mock-panel" data-mock-panel="limpieza">
+              <div class="mock-presets">
+                <div class="mock-preset active">
+                  <strong data-i18n="mock.p1t">Básico</strong>
+                  <span data-i18n="mock.p1d">Temporales y errores</span>
                 </div>
-                <div class="mock-size">1.24 GB</div>
-                <div class="mock-switch on" aria-hidden="true"></div>
+                <div class="mock-preset">
+                  <strong data-i18n="mock.p2t">Profundo</strong>
+                  <span data-i18n="mock.p2d">Navegadores y apps</span>
+                </div>
+                <div class="mock-preset">
+                  <strong data-i18n="mock.p3t">Solo análisis</strong>
+                  <span data-i18n="mock.p3d">Revisión manual</span>
+                </div>
               </div>
-              <div class="mock-row">
-                <div>
-                  <strong data-i18n="mock.r2t">Caché de navegadores</strong>
-                  <span data-i18n="mock.r2d">Chrome, Edge, Brave, Opera y Firefox</span>
+
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <strong data-i18n="mock.r1t">Temporales del sistema</strong>
+                    <span data-i18n="mock.r1d">Archivos temporales antiguos · Seguro</span>
+                  </div>
+                  <div class="mock-size">1.24 GB</div>
+                  <div class="mock-switch on" aria-hidden="true"></div>
                 </div>
-                <div class="mock-size">680 MB</div>
-                <div class="mock-switch on" aria-hidden="true"></div>
+                <div class="mock-row">
+                  <div>
+                    <strong data-i18n="mock.r2t">Caché de navegadores</strong>
+                    <span data-i18n="mock.r2d">Chrome, Edge, Brave, Opera y Firefox</span>
+                  </div>
+                  <div class="mock-size">680 MB</div>
+                  <div class="mock-switch on" aria-hidden="true"></div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong data-i18n="mock.r3t">Informes de errores</strong>
+                    <span data-i18n="mock.r3d">CrashDumps y Windows Error Reporting</span>
+                  </div>
+                  <div class="mock-size">142 MB</div>
+                  <div class="mock-switch" aria-hidden="true"></div>
+                </div>
               </div>
-              <div class="mock-row">
-                <div>
-                  <strong data-i18n="mock.r3t">Informes de errores</strong>
-                  <span data-i18n="mock.r3d">CrashDumps y Windows Error Reporting</span>
-                </div>
-                <div class="mock-size">142 MB</div>
-                <div class="mock-switch" aria-hidden="true"></div>
+
+              <div class="mock-console">
+                <div><span class="c-scan">[SCAN]</span> <span data-i18n="mock.log1">Analizando carpetas temporales y cachés locales...</span></div>
+                <div><span class="c-ok">[OK]</span> <span data-i18n="mock.log2">Escaneo completado: 2.06 GB listos para revisar</span></div>
               </div>
             </div>
 
-            <div class="mock-console">
-              <div><span class="c-scan">[SCAN]</span> <span data-i18n="mock.log1">Analizando carpetas temporales y cachés locales...</span></div>
-              <div><span class="c-ok">[OK]</span> <span data-i18n="mock.log2">Escaneo completado: 2.06 GB listos para revisar</span></div>
+            <div class="mock-panel" data-mock-panel="archivos" hidden>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <strong>Downloads\Installer_SDK_v2.exe</strong>
+                    <span data-i18n="mock.f.r1">245 días sin cambios · Descargado</span>
+                  </div>
+                  <div class="mock-size">418 MB</div>
+                  <div class="mock-badge" data-i18n="mock.f.bin">Papelera</div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong>Documents\Backup_2024.zip</strong>
+                    <span data-i18n="mock.f.r2">310 días sin cambios · Mismo tamaño que otro</span>
+                  </div>
+                  <div class="mock-size">1.12 GB</div>
+                  <div class="mock-badge" data-i18n="mock.f.bin">Papelera</div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong>Desktop\Video_Export_Old.mp4</strong>
+                    <span data-i18n="mock.f.r3">198 días sin cambios · No figura en Recientes</span>
+                  </div>
+                  <div class="mock-size">264 MB</div>
+                  <div class="mock-badge" data-i18n="mock.f.bin">Papelera</div>
+                </div>
+              </div>
+              <div class="mock-console">
+                <div><span class="c-ok">[INFO]</span> <span data-i18n="mock.f.log">Los archivos marcados se envían a la Papelera mediante FileSystem.DeleteFile</span></div>
+              </div>
+            </div>
+
+            <div class="mock-panel" data-mock-panel="programas" hidden>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <strong>Visual Studio Code</strong>
+                    <span>Win32 · %LOCALAPPDATA%\Programs\Microsoft VS Code</span>
+                  </div>
+                  <div class="mock-size">385 MB</div>
+                  <div class="mock-badge ok" data-i18n="mock.p.used">Usado</div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong>Archive Utility 4.1</strong>
+                    <span data-i18n="mock.p.r2">Win32 · Sin coincidencias en UserAssist</span>
+                  </div>
+                  <div class="mock-size">64 MB</div>
+                  <div class="mock-badge" data-i18n="mock.p.unused">Sin registro</div>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <strong>Microsoft Clipchamp</strong>
+                    <span data-i18n="mock.p.r3">Microsoft Store · Paquete Appx</span>
+                  </div>
+                  <div class="mock-size">112 MB</div>
+                  <div class="mock-badge ok" data-i18n="mock.p.used">Usado</div>
+                </div>
+              </div>
+              <div class="mock-console">
+                <div><span class="c-ok">[INFO]</span> <span data-i18n="mock.p.log">Cruce de Registro Uninstall + Get-AppxPackage + UserAssist (.exe y .lnk)</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -244,7 +347,7 @@
       <span data-i18n="footer.copy">WinSweep · Licencia MIT · Proyecto mantenido por WinSweep-App</span>
       <div class="footer-links">
         <a href="https://github.com/WinSweep-App/WinSweep/releases" target="_blank" rel="noopener" data-i18n="footer.releases">Versiones</a>
-        <a href="https://github.com/WinSweep-App/WinSweep#readme" target="_blank" rel="noopener" data-i18n="footer.docs">Documentación</a>
+        <a href="./docs.html" data-i18n="footer.docs">Documentación</a>
         <a href="https://github.com/WinSweep-App/WinSweep/issues" target="_blank" rel="noopener" data-i18n="footer.issues">Reportar fallo</a>
       </div>
     </div>

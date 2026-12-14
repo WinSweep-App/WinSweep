@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentación técnica — WinSweep</title>
+  <meta name="description" content="Documentación técnica de WinSweep: rutas analizadas, funcionamiento de presets, detección de uso de programas, arquitectura local 127.0.0.1 y compilación con PyInstaller.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b82f6'/><path d='M22 6l-8 11M9 17l10 6-4 4-10-6z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#3b82f6"/>
+          <path d="M22 6l-8 11M9 17l10 6-4 4-10-6z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+        <span>WinSweep</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="./index.html" data-i18n="doc.nav.home">Inicio</a>
+        <a href="./docs.html" class="activo" data-i18n="doc.nav.docs">Docs</a>
+        <a href="https://github.com/WinSweep-App/WinSweep" target="_blank" rel="noopener">GitHub</a>
+        <button id="lang-toggle" class="lang-btn" type="button" aria-label="Cambiar idioma">
+          <span data-lang="es" class="activo">ES</span>
+          <span class="sep">|</span>
+          <span data-lang="en">EN</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <aside class="docs-sidebar" aria-label="Índice de documentación">
+      <div class="docs-group">
+        <p class="docs-group-title" data-i18n="doc.g.user">Guía de usuario</p>
+        <nav class="docs-nav">
+          <a class="docs-link active" href="#introduccion" data-i18n="doc.l.intro">Introducción</a>
+          <a class="docs-link" href="#primeros-pasos" data-i18n="doc.l.start">Primeros pasos y SmartScreen</a>
+          <a class="docs-link" href="#limpieza" data-i18n="doc.l.clean">Limpieza inteligente</a>
+          <a class="docs-link" href="#archivos" data-i18n="doc.l.files">Archivos sin uso</a>
+          <a class="docs-link" href="#programas" data-i18n="doc.l.progs">Gestión de programas</a>
+          <a class="docs-link" href="#sistema" data-i18n="doc.l.sys">Info del sistema</a>
+        </nav>
+      </div>
+
+      <div class="docs-group">
+        <p class="docs-group-title" data-i18n="doc.g.dev">Desarrollo</p>
+        <nav class="docs-nav">
+          <a class="docs-link" href="#arquitectura" data-i18n="doc.l.arch">Arquitectura local (127.0.0.1)</a>
+          <a class="docs-link" href="#estructura" data-i18n="doc.l.struct">Estructura del proyecto</a>
+          <a class="docs-link" href="#compilar" data-i18n="doc.l.build">Compilar desde código fuente</a>
+        </nav>
+      </div>
+
+      <div class="docs-group">
+        <p class="docs-group-title" data-i18n="doc.g.help">Ayuda</p>
+        <nav class="docs-nav">
+          <a class="docs-link" href="#problemas" data-i18n="doc.l.trouble">Solución de problemas</a>
+          <a class="docs-link" href="#reportar" data-i18n="doc.l.issues">Reportar fallos</a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="docs-content">
+      <section id="introduccion" class="doc-section">
+        <h1 data-i18n="doc.s1.h1">Documentación técnica de WinSweep</h1>
+        <p class="doc-lead" data-i18n="doc.s1.lead">
+          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.0.
+        </p>
+        <p data-i18n="doc.s1.p1">
+          WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code> y subprocesos de PowerShell cuando es necesario consultar paquetes Appx o mover archivos a la Papelera.
+        </p>
+        <p data-i18n="doc.s1.p2">
+          Al abrir el ejecutable se inicia un servidor HTTP local en <code>127.0.0.1</code> y se abre la interfaz web en el navegador predeterminado. No realiza peticiones externas ni escribe telemetría; el único archivo persistente que genera es el historial de limpiezas en <code>%LOCALAPPDATA%\WinSweep\historial.json</code> (limitado a las últimas 50 operaciones).
+        </p>
+      </section>
+
+      <section id="primeros-pasos" class="doc-section">
+        <h2 data-i18n="doc.s2.h2">Primeros pasos y SmartScreen</h2>
+        <p data-i18n="doc.s2.p1">
+          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.0.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
+        </p>
+        <ol>
+          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.0.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.0/WinSweepv1.0.0.zip">GitHub Releases</a>.</li>
+          <li data-i18n="doc.s2.li2">Extrae el contenido completo del archivo comprimido. La carpeta <code>_internal</code> debe permanecer junto a <code>WinSweep.exe</code>.</li>
+          <li data-i18n="doc.s2.li3">Ejecuta <code>WinSweep.exe</code>. Si deseas verificar la integridad del archivo antes de abrirlo, comprueba su suma SHA-256 en PowerShell:</li>
+        </ol>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span>PowerShell</span>
+            <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
+          </div>
+          <pre><code>(Get-FileHash .\WinSweepv1.0.0.zip -Algorithm SHA256).Hash
+# Esperado: 116BEAB46B534CC19C077006E953DEED8C63D909FBE3716523104937655D9F04</code></pre>
+        </div>
+
+        <div class="callout warn">
+          <strong data-i18n="doc.s2.warnT">Aviso de Windows Defender SmartScreen</strong>
+          <span data-i18n="doc.s2.warnB">El binario no cuenta con un certificado comercial de firma de código (Authenticode). Al ejecutarlo por primera vez, Windows puede mostrar el filtro SmartScreen. Pulsa «Más información» y después «Ejecutar de todas formas», o compila el ejecutable localmente desde el código fuente.</span>
+        </div>
+      </section>
+
+      <section id="limpieza" class="doc-section">
+        <h2 data-i18n="doc.s3.h2">Limpieza inteligente</h2>
+        <p data-i18n="doc.s3.p1">
+          El módulo <code>core/scanner.py</code> recorre las carpetas configuradas en un hilo secundario usando <code>os.scandir</code>. Durante el recorrido ignora enlaces simbólicos, junctions y archivos de OneDrive solo en la nube comprobando la máscara de atributos <code>0x400 | 0x1000 | 0x40000 | 0x400000</code>, además de omitir directorios que contengan una carpeta <code>.git</code>.
+        </p>
+
+        <h3 data-i18n="doc.s3.h3a">Presets disponibles en la interfaz</h3>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th data-i18n="doc.t.preset">Preset</th>
+                <th data-i18n="doc.t.cats">Categorías activadas</th>
+                <th data-i18n="doc.t.behavior">Comportamiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Básico (recomendado)</strong></td>
+                <td><code>temp</code>, <code>errores</code></td>
+                <td data-i18n="doc.s3.pBasic">Marca temporales y volcados/informes de errores antiguos.</td>
+              </tr>
+              <tr>
+                <td><strong>Profundo</strong></td>
+                <td><code>temp</code>, <code>errores</code>, <code>miniaturas</code>, <code>navegadores</code>, <code>apps</code></td>
+                <td data-i18n="doc.s3.pDeep">Incluye caché de miniaturas de Explorer y cachés de navegadores y aplicaciones de escritorio.</td>
+              </tr>
+              <tr>
+                <td><strong>Solo análisis</strong></td>
+                <td><span class="tag info" data-i18n="doc.s3.none">Ninguna automática</span></td>
+                <td data-i18n="doc.s3.pScan">Desmarca todas las categorías de borrado permanente para revisión manual. Conserva archivos marcados en «Archivos sin uso».</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-i18n="doc.s3.h3b">Rutas reales analizadas por categoría</h3>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th data-i18n="doc.t.cat">Categoría</th>
+                <th data-i18n="doc.t.paths">Rutas en Windows</th>
+                <th data-i18n="doc.t.action">Acción / Requisitos</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>temp</code></td>
+                <td><code>%TEMP%</code>, <code>%WINDIR%\Temp</code></td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag warn" data-i18n="doc.tag.admPart">Admin parcial</span></td>
+              </tr>
+              <tr>
+                <td><code>miniaturas</code></td>
+                <td><code>%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db</code></td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span></td>
+              </tr>
+              <tr>
+                <td><code>errores</code></td>
+                <td><code>%LOCALAPPDATA%\CrashDumps</code>, <code>%PROGRAMDATA%\Microsoft\Windows\WER</code></td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag warn" data-i18n="doc.tag.admPart">Admin parcial</span></td>
+              </tr>
+              <tr>
+                <td><code>navegadores</code></td>
+                <td>Chrome, Edge, Brave, Opera (<code>Cache</code>, <code>Code Cache</code>, <code>GPUCache</code> en todos los perfiles) y Firefox (<code>Profiles\*\cache2</code>)</td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag info" data-i18n="doc.tag.closeApp">Cerrar navegador</span></td>
+              </tr>
+              <tr>
+                <td><code>apps</code></td>
+                <td>Discord (<code>Cache</code>, <code>Code Cache</code>, <code>GPUCache</code>), Teams clásico y nuevo (<code>EBWebView\*\Cache</code>), Spotify (<code>Storage</code>)</td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag info" data-i18n="doc.tag.closeApp">Cerrar app</span></td>
+              </tr>
+              <tr>
+                <td><code>wupdate</code></td>
+                <td><code>%WINDIR%\SoftwareDistribution\Download</code></td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag warn" data-i18n="doc.tag.adm">Requiere Admin</span></td>
+              </tr>
+              <tr>
+                <td><code>prefetch</code></td>
+                <td><code>%WINDIR%\Prefetch</code></td>
+                <td><span class="tag ok" data-i18n="doc.tag.ro">Solo informativo</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout info">
+          <strong data-i18n="doc.s3.noteT">Control de procesos abiertos y permisos</strong>
+          <span data-i18n="doc.s3.noteB">Antes de limpiar, <code>core/cleaner.py</code> consulta <code>tasklist</code> y advierte si Chrome, Edge, Firefox, Brave, Opera, Discord, Spotify o Teams están abiertos. Si algún archivo de borrado permanente tiene atributo de solo lectura, intenta retirarlo con <code>os.chmod</code> antes de eliminarlo. Los archivos <code>thumbcache_*.db</code> bloqueados por <code>explorer.exe</code> se registran en la consola como aviso sin abortar el resto de la limpieza.</span>
+        </div>
+      </section>
+
+      <section id="archivos" class="doc-section">
+        <h2 data-i18n="doc.s4.h2">Archivos sin uso e instaladores</h2>
+        <p data-i18n="doc.s4.p1">
+          Las rutas reales de <em>Documentos</em>, <em>Escritorio</em> y <em>Descargas</em> se resuelven leyendo <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders</code> (GUID <code>{374DE290-123F-4565-9164-39C4925E467B}</code> para Descargas), por lo que detecta carpetas movidas a otro disco o a OneDrive.
+        </p>
+        <ul>
+          <li data-i18n="doc.s4.li1"><strong>Instaladores antiguos (<code>instaladores</code>):</strong> busca en Descargas extensiones <code>.exe</code>, <code>.msi</code>, <code>.msix</code>, <code>.zip</code>, <code>.rar</code>, <code>.7z</code> e <code>.iso</code> cuya fecha más reciente entre modificación y creación (<code>max(st_mtime, st_ctime)</code>) supere el umbral configurado (180 días por defecto).</li>
+          <li data-i18n="doc.s4.li2"><strong>Archivos sin uso probable (<code>sin_uso</code>):</strong> analiza Documentos, Escritorio y Descargas excluyendo archivos ocultos o de sistema (<code>0x2 | 0x4</code>), ficheros <code>.ini</code> y <code>.lnk</code>, y nombres presentes en la lista de accesos recientes de Windows (<code>%APPDATA%\Microsoft\Windows\Recent\*.lnk</code>).</li>
+          <li data-i18n="doc.s4.li3"><strong>Etiquetas informativas:</strong> marca como <code>Descargado</code> los archivos que conservan el flujo NTFS <code>:Zone.Identifier</code> y como <code>Mismo tamaño que otro</code> los archivos mayores de 1 MB que comparten tamaño exacto en bytes con otro elemento listado.</li>
+        </ul>
+
+        <div class="callout warn">
+          <strong data-i18n="doc.s4.warnT">Envío seguro a la Papelera de reciclaje</strong>
+          <span data-i18n="doc.s4.warnB">Los elementos seleccionados en «Instaladores» y «Archivos sin uso» nunca se borran con <code>os.remove</code>: se envían en lote a la Papelera mediante <code>Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile</code> con la opción <code>SendToRecycleBin</code>. La tabla muestra hasta los 500 resultados mayores según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.</span>
+        </div>
+      </section>
+
+      <section id="programas" class="doc-section">
+        <h2 data-i18n="doc.s5.h2">Gestión de programas</h2>
+        <p data-i18n="doc.s5.p1">
+          El módulo <code>core/programs.py</code> unifica en una sola tabla las aplicaciones clásicas Win32 y los paquetes modernos de Microsoft Store.
+        </p>
+        <ul>
+          <li data-i18n="doc.s5.li1"><strong>Programas Win32:</strong> lee las claves <code>Uninstall</code> en <code>HKLM\SOFTWARE</code>, <code>HKLM\SOFTWARE\WOW6432Node</code> y <code>HKCU\Software</code>, omitiendo componentes internos del sistema (<code>SystemComponent == 1</code>).</li>
+          <li data-i18n="doc.s5.li2"><strong>Microsoft Store (Appx):</strong> cruza <code>Get-StartApps</code> con <code>Get-AppxPackage</code> filtrando frameworks y paquetes no desinstalables.</li>
+          <li data-i18n="doc.s5.li3"><strong>Detección de uso (<code>UserAssist</code>):</strong> decodifica en ROT13 las dos claves principales de historial de ejecución del Explorador: ejecutables/UWP (<code>{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}</code>) y accesos directos <code>.lnk</code> (<code>{F4E57C4B-2036-45F0-A9AB-443BCFE33D9F}</code>). Expande GUIDs de carpetas conocidas (incluyendo <code>%LOCALAPPDATA%</code> y <code>%LOCALAPPDATA%\Programs</code>) y resuelve el destino real de los accesos directos del Menú Inicio y Escritorio.</li>
+          <li data-i18n="doc.s5.li4"><strong>Desinstalación:</strong> normaliza cadenas MSI cambiando <code>/I</code> por <code>/X</code> y ejecuta el desinstalador con <code>ShellExecuteW</code> (solicitando elevación <code>runas</code> si devuelve error 5 de acceso denegado). Para aplicaciones Store abre <code>ms-settings:appsfeatures</code>.</li>
+        </ul>
+        <p data-i18n="doc.s5.p2">
+          La columna de uso muestra «Sin registro» cuando no hay entradas en <code>UserAssist</code>; esto actúa como indicio orientativo, ya que servicios, controladores o binarios ejecutados por línea de comandos no pasan por el Explorador.
+        </p>
+      </section>
+
+      <section id="sistema" class="doc-section">
+        <h2 data-i18n="doc.s6.h2">Info del sistema y privilegios</h2>
+        <p data-i18n="doc.s6.p1">
+          <code>core/system_info.py</code> obtiene el nombre del equipo, versión real de Windows 10/11 (identificando Windows 11 a partir de <code>build &gt;= 22000</code>), CPU desde el Registro, GPU mediante la clase de adaptadores de pantalla <code>{4d36e968-e325-11ce-bfc1-08002be10318}</code>, memoria física con <code>GlobalMemoryStatusEx</code>, tiempo encendido con <code>GetTickCount64</code> y unidades fijas reales mediante <code>GetLogicalDriveStringsW</code> y <code>GetDriveTypeW == 3</code>.
+        </p>
+        <p data-i18n="doc.s6.p2">
+          Desde la pestaña de Resumen es posible consultar y vaciar la Papelera (<code>SHQueryRecycleBinW</code> / <code>SHEmptyRecycleBinW</code>) y reiniciar el proceso con privilegios elevados mediante el botón «Reiniciar como Administrador» (<code>ShellExecuteW</code> con verbo <code>runas</code>, cerrando automáticamente la instancia anterior).
+        </p>
+      </section>
+
+      <section id="arquitectura" class="doc-section">
+        <h2 data-i18n="doc.s7.h2">Arquitectura local (127.0.0.1)</h2>
+        <p data-i18n="doc.s7.p1">
+          <code>winsweep.py</code> levanta un servidor <code>ThreadingHTTPServer</code> escuchando exclusivamente en <code>127.0.0.1</code> sobre un puerto efímero asignado por el sistema (<code>0</code>).
+        </p>
+        <ul>
+          <li data-i18n="doc.s7.li1"><strong>Control de acceso:</strong> al arrancar genera un token aleatorio de 24 bytes (<code>secrets.token_urlsafe(24)</code>). La carga inicial exige <code>?t=TOKEN</code> y todas las peticiones <code>POST</code> validan la cabecera <code>Host</code> exacta y <code>X-Token</code>; de lo contrario responden <code>403</code>.</li>
+          <li data-i18n="doc.s7.li2"><strong>Cierre automático (Heartbeat):</strong> un Web Worker en el navegador envía <code>POST /heartbeat</code> cada 3 segundos y un listener lo refuerza al recuperar visibilidad (<code>visibilitychange</code>). Un hilo vigilante en Python cierra el escáner y detiene el servidor automáticamente si pasan 60 segundos sin actividad ni latidos (por ejemplo, al cerrar la pestaña del navegador), evitando procesos huérfanos con <code>--noconsole</code>.</li>
+        </ul>
+      </section>
+
+      <section id="estructura" class="doc-section">
+        <h2 data-i18n="doc.s8.h2">Estructura del proyecto</h2>
+        <div class="code-block">
+          <div class="code-head">
+            <span>WinSweep/</span>
+            <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
+          </div>
+          <pre><code>WinSweep/
+├── winsweep.py          # Servidor HTTP local, autenticación por token, heartbeat y UAC
+├── build.bat            # Script de empaquetado con PyInstaller (--onedir)
+├── core/
+│   ├── __init__.py
+│   ├── system_info.py   # Hardware, build OS, unidades fijas y estado Administrador
+│   ├── scanner.py       # Escáner multihilo por categorías con progreso y logs
+│   ├── cleaner.py       # Limpieza permanente, Papelera, Tasklist e historial JSON
+│   └── programs.py      # Inventario Win32 + Store, UserAssist y desinstalación
+├── web/                 # Interfaz web interna servida en 127.0.0.1 (empaquetada en el .exe)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+└── docs/                # Web pública y documentación estática (GitHub Pages)</code></pre>
+        </div>
+      </section>
+
+      <section id="compilar" class="doc-section">
+        <h2 data-i18n="doc.s9.h2">Compilar desde el código fuente</h2>
+        <p data-i18n="doc.s9.p1">
+          Requisitos: Python 3.10 o superior en Windows con <code>py</code> disponible en el PATH. Si existe un archivo <code>icono.ico</code> en la raíz, <code>build.bat</code> lo incrusta automáticamente.
+        </p>
+        <div class="code-block">
+          <div class="code-head">
+            <span>PowerShell / CMD</span>
+            <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
+          </div>
+          <pre><code>git clone https://github.com/WinSweep-App/WinSweep.git
+cd WinSweep
+
+:: Opción 1: ejecutar directamente desde Python sin compilar
+py winsweep.py
+
+:: Opción 2: compilar ejecutable con PyInstaller (salida en dist\WinSweep\WinSweep.exe)
+.\build.bat</code></pre>
+        </div>
+        <p data-i18n="doc.s9.p2">
+          El comando interno de <code>build.bat</code> ejecuta <code>py -m PyInstaller --noconfirm --clean --onedir --noconsole --name WinSweep --add-data "web;web" winsweep.py</code>. La resolución de rutas en <code>winsweep.py</code> comprueba <code>sys._MEIPASS</code> para localizar la carpeta <code>web/</code> tanto en desarrollo como empaquetado.
+        </p>
+      </section>
+
+      <section id="problemas" class="doc-section">
+        <h2 data-i18n="doc.s10.h2">Solución de problemas</h2>
+        <ul>
+          <li data-i18n="doc.s10.li1"><strong>Errores de acceso en Temporales o Windows Update:</strong> rutas como <code>C:\Windows\Temp</code> o <code>C:\Windows\SoftwareDistribution\Download</code> requieren privilegios elevados. Usa el botón <em>Reiniciar como Administrador</em> en la pestaña Resumen.</li>
+          <li data-i18n="doc.s10.li2"><strong>Archivos <code>thumbcache_*.db</code> o caché de navegador no eliminados:</strong> Windows Explorer mantiene bloqueadas las miniaturas activas y los navegadores bloquean su caché mientras están abiertos. Cierra el navegador antes de limpiar.</li>
+          <li data-i18n="doc.s10.li3"><strong>La interfaz no responde tras suspender el equipo:</strong> si el equipo estuvo suspendido más de 60 segundos, el vigilante cerró el servidor local por seguridad. Vuelve a abrir <code>WinSweep.exe</code>.</li>
+          <li data-i18n="doc.s10.li4"><strong>Al abrir el archivo HTML directo sale error de conexión:</strong> los archivos dentro de <code>web/</code> dependen de la API local de Python. Ejecuta siempre <code>WinSweep.exe</code> o <code>py winsweep.py</code> en lugar de abrir <code>web/index.html</code> directamente.</li>
+        </ul>
+      </section>
+
+      <section id="reportar" class="doc-section">
+        <h2 data-i18n="doc.s11.h2">Reportar fallos</h2>
+        <p data-i18n="doc.s11.p1">
+          Si encuentras un error de permisos, un fallo de detección en alguna ruta o un problema al empaquetar, abre una incidencia en el repositorio oficial indicando tu versión de Windows (build) y el mensaje exacto de la consola de ejecución:
+        </p>
+        <p>
+          <a href="https://github.com/WinSweep-App/WinSweep/issues" target="_blank" rel="noopener" data-i18n="doc.s11.link">Abrir incidencia en GitHub Issues →</a>
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span data-i18n="footer.copy">WinSweep · Licencia MIT · Proyecto mantenido por WinSweep-App</span>
+      <div class="footer-links">
+        <a href="./index.html" data-i18n="doc.nav.home">Inicio</a>
+        <a href="https://github.com/WinSweep-App/WinSweep/releases" target="_blank" rel="noopener" data-i18n="footer.releases">Versiones</a>
+        <a href="https://github.com/WinSweep-App/WinSweep/issues" target="_blank" rel="noopener" data-i18n="footer.issues">Reportar fallo</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+</html>

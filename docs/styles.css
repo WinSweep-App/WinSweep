@@ -32,7 +32,7 @@ body {
   overflow-x: hidden;
 }
 
-/* Brillo ambiental superior estilo WinScript */
+/* Brillo ambiental superior */
 .bg-glow {
   position: fixed;
   inset: 0 0 auto 0;
@@ -90,7 +90,8 @@ body {
   transition: color 0.15s ease;
 }
 
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-links a.activo {
   color: var(--text);
 }
 
@@ -313,6 +314,21 @@ body {
   color: var(--muted);
 }
 
+button.mock-nav-item {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+button.mock-nav-item:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .mock-nav-item.active {
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -325,6 +341,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.mock-panel[hidden] {
+  display: none;
 }
 
 .mock-presets {
@@ -355,6 +375,46 @@ body {
   display: block;
   font-size: 12px;
   color: var(--muted);
+}
+
+.mock-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.mock-kpi {
+  padding: 12px;
+  border-radius: 10px;
+  background: #0e0f15;
+  border: 1px solid var(--line);
+}
+
+.mock-kpi span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.mock-kpi strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.mock-bar {
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.mock-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
 }
 
 .mock-rows {
@@ -393,6 +453,22 @@ body {
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
+}
+
+.mock-badge {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mock-badge.ok {
+  color: var(--ok);
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
 }
 
 .mock-switch {
@@ -438,7 +514,7 @@ body {
 .c-scan { color: var(--cyan); font-weight: 600; }
 .c-ok { color: var(--ok); font-weight: 600; }
 
-/* Secciones generales */
+/* Secciones generales de portada */
 .section {
   padding-top: 76px;
   scroll-margin-top: 72px;
@@ -647,6 +723,288 @@ body {
   color: var(--warn);
 }
 
+/* Layout de documentación (docs.html) */
+.docs-layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 82px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.docs-group {
+  margin-bottom: 22px;
+}
+
+.docs-group-title {
+  margin: 0 0 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.docs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.docs-link {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.docs-link:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.docs-link.active {
+  color: var(--cyan);
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.22);
+  font-weight: 600;
+}
+
+.docs-content {
+  min-width: 0;
+  max-width: 780px;
+}
+
+.doc-section {
+  padding-bottom: 38px;
+  margin-bottom: 38px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 84px;
+}
+
+.doc-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.doc-section h1 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.doc-section h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.doc-section h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.doc-section p,
+.doc-section li {
+  color: #c4c6d4;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.doc-lead {
+  font-size: 16px !important;
+  color: var(--muted) !important;
+  margin: 0 0 20px;
+}
+
+.doc-section ul,
+.doc-section ol {
+  padding-left: 20px;
+  margin: 10px 0 16px;
+}
+
+.doc-section li {
+  margin-bottom: 6px;
+}
+
+.doc-section code {
+  font: 12.5px/1.4 "Cascadia Code", Consolas, monospace;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--cyan);
+}
+
+.doc-section a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.doc-section a:hover {
+  text-decoration: underline;
+}
+
+/* Tablas técnicas */
+.doc-table-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.doc-table th {
+  background: #0d0e14;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.doc-table tr:last-child td {
+  border-bottom: none;
+}
+
+.doc-table td code {
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tag.ok {
+  color: var(--ok);
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.tag.warn {
+  color: var(--warn);
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.tag.danger {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.tag.info {
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.3);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+/* Bloques de código copiables */
+.code-block {
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #06070b;
+  overflow: hidden;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #0d0e14;
+  border-bottom: 1px solid var(--line);
+  font: 12px/1 "Cascadia Code", Consolas, monospace;
+  color: var(--muted);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+.code-block pre code {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #e4e4e7;
+  font: 13px/1.6 "Cascadia Code", Consolas, monospace;
+}
+
+/* Callouts técnicos */
+.callout {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  color: #d4d4d8;
+}
+
+.callout strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13.5px;
+}
+
+.callout.info {
+  border-color: rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.callout.info strong {
+  color: var(--cyan);
+}
+
+.callout.warn {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.06);
+}
+
+.callout.warn strong {
+  color: var(--warn);
+}
+
 /* Footer */
 .footer {
   border-top: 1px solid var(--line);
@@ -683,7 +1041,22 @@ body {
 }
 
 /* Responsive */
-@media (max-width: 820px) {
+@media (max-width: 860px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 20px;
+  }
+
+  .docs-sidebar {
+    position: static;
+    max-height: none;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
   .window-body {
     grid-template-columns: 1fr;
   }
@@ -695,9 +1068,14 @@ body {
     border-bottom: 1px solid var(--line);
   }
 
+  button.mock-nav-item {
+    width: auto;
+  }
+
   .features-grid,
   .trust-grid,
-  .steps-grid {
+  .steps-grid,
+  .mock-kpis {
     grid-template-columns: 1fr;
   }
 }
@@ -724,6 +1102,7 @@ body {
   html {
     scroll-behavior: auto;
   }
+
   * {
     transition: none !important;
   }
