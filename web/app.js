@@ -21,13 +21,23 @@ const META = {temp: ['papelera', 'Archivos temporales del usuario y de Windows.'
 document.addEventListener('visibilitychange', () => { if (!document.hidden) api('/heartbeat').catch(() => {}) });
 
 async function api(ruta, datos = {}) {
-  const r = await fetch(ruta, {method: 'POST', headers: {'X-Token': T}, body: JSON.stringify(datos)});
-  const j = await r.json();
+  let r, j;
+  try {
+    r = await fetch(ruta, {method: 'POST', headers: {'X-Token': T}, body: JSON.stringify(datos)});
+    j = await r.json();
+  } catch (e) {
+    aviso('No hay conexión con WinSweep. Cierra esta pestaña y vuelve a abrir la aplicación.');
+    throw e;
+  }
   if (!r.ok) { aviso(j.error || 'Petición rechazada'); throw new Error(j.error) }
   return j;
 }
-function aviso(t) {
-  const d = document.createElement('div'); d.textContent = t; $('#toast').append(d); setTimeout(() => d.remove(), 5000);
+function aviso(t, ms = 5000) {
+  const caja = $('#toast');
+  if (!caja || [...caja.children].some(d => d.textContent === t)) return;
+  const d = document.createElement('div'); d.textContent = t; caja.append(d);
+  if (ms) setTimeout(() => d.remove(), ms);
+  return d;
 }
 function confirmar(html) {
   const m = $('#modal'); $('#texto').innerHTML = html; m.returnValue = ''; m.showModal();
@@ -106,6 +116,7 @@ const vistas = {
     $('#cat').value = cat;
     let pedido = 0;
     const cargar = async () => {
+      if (!v.isConnected) return;
       const n = ++pedido;
       const r = await api('/resultados', {cat: $('#cat').value, texto: $('#texto2').value, ext: $('#ext').value, min_mb: $('#min_mb').value, dias: $('#fdias').value, orden: $('#orden').value});
       if (n !== pedido || !$('#filas')) return;
@@ -117,7 +128,8 @@ const vistas = {
       });
       $('#filas').querySelectorAll('[data-a]').forEach(b => b.onclick = () => api('/abrir-ubicacion', {id: b.dataset.a}));
     };
-    v.querySelectorAll('.filtros > *').forEach(e => e.oninput = cargar);
+    let pausa;
+    v.querySelectorAll('.filtros > *').forEach(e => e.oninput = () => { clearTimeout(pausa); pausa = setTimeout(cargar, 250) });
     cargar();
   },
   async programas(v) {
@@ -158,15 +170,22 @@ document.querySelectorAll('nav button').forEach(b => b.innerHTML = icono(b.datas
 $('#vaciarsel').onclick = () => { ids.clear(); cats.clear(); ir(vista) };
 $('#limpiar').onclick = async () => {
   if (!ids.size && !cats.size) return aviso('No has seleccionado nada');
-  const abiertos = await api('/comprobar');
-  const suma = m => tam([...m.values()].reduce((a, x) => a + x.tam, 0));
-  const ok = await confirmar(`<h3>Confirmar limpieza</h3><p class="no">Borrado permanente: ${suma(cats)}</p><p>A la Papelera: ${suma(ids)} (un archivo demasiado grande para ella podría borrarse del todo)</p>${abiertos.length ? `<p class="badge">Abiertos: ${abiertos.join(', ')}. Ciérralos antes.</p>` : ''}`);
-  if (!ok) return;
-  $('#limpiar').disabled = true;
+  const boton = $('#limpiar');
+  let espera;
+  boton.disabled = true;
   try {
+    if ((await api('/progreso')).activo) return aviso('Espera a que termine el escaneo');
+    // cifras recién pedidas: las guardadas pueden ser anteriores al último escaneo
+    const [{resumen}, abiertos] = await Promise.all([api('/resultados', {resumen: true}), api('/comprobar')]);
+    resumen.forEach(c => cats.has(c.id) && cats.set(c.id, {tam: c.tam, n: c.cantidad}));
+    pie();
+    const suma = m => tam([...m.values()].reduce((a, x) => a + x.tam, 0));
+    const ok = await confirmar(`<h3>Confirmar limpieza</h3><p class="no">Borrado permanente: ${suma(cats)}</p><p>A la Papelera: ${suma(ids)} (si algo no cabe, Windows preguntará antes de borrarlo del todo)</p>${abiertos.length ? `<p class="badge">Abiertos: ${abiertos.join(', ')}. Ciérralos antes.</p>` : ''}`);
+    if (!ok) return;
+    espera = aviso('Limpiando… Si Windows pide confirmación, revisa la barra de tareas.', 0);
     const r = await api('/limpiar', {ids: [...ids.keys()], cats: [...cats.keys()]});
     ids.clear(); cats.clear();
     aviso(`${r.cantidad} archivos limpiados, ${r.fallos.length} fallos`); ir('historial');
-  } finally { $('#limpiar').disabled = false }
+  } finally { espera?.remove(); boton.disabled = false }
 };
 ir('resumen');

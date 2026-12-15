@@ -1,5 +1,6 @@
-import ctypes, json, os, secrets, sys, threading, time, webbrowser
+import ctypes, json, logging, os, secrets, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from logging.handlers import RotatingFileHandler
 from urllib.parse import urlparse, parse_qs
 
 def error_fatal(texto):
@@ -19,6 +20,30 @@ latido = time.time() + 60          # margen para que abra el navegador
 ocupado = 0
 cerrojo = threading.Lock()
 
+def crear_log():
+    registro = logging.getLogger("winsweep")
+    registro.setLevel(logging.INFO)
+    try:
+        carpeta = os.path.join(os.environ["LOCALAPPDATA"], "WinSweep")
+        os.makedirs(carpeta, exist_ok=True)
+        salida = RotatingFileHandler(os.path.join(carpeta, "winsweep.log"), maxBytes=512 * 1024,
+                                     backupCount=1, encoding="utf-8", errors="backslashreplace")
+        salida.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    except (OSError, KeyError):
+        salida = logging.NullHandler()      # sin log, pero la app sigue funcionando
+    registro.addHandler(salida)
+    return registro
+
+LOG = crear_log()
+log_en_pantalla = scanner.log
+
+def log_con_archivo(nivel, texto):          # los avisos de la consola también van al archivo
+    log_en_pantalla(nivel, texto)
+    if nivel == "WARN":
+        LOG.warning(texto)
+
+scanner.log = log_con_archivo
+
 RUTAS = {
     "/info": lambda d: system_info.obtener(),
     "/escanear": lambda d: scanner.iniciar(d),
@@ -37,9 +62,31 @@ RUTAS = {
 
 FAVICON = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3b82f6"/><path d="M22 6l-8 11M9 17l10 6-4 4-10-6z" fill="none" stroke="#fff" stroke-width="2"/></svg>'
 
+def cuenta_actual():
+    buf, largo = ctypes.create_unicode_buffer(512), ctypes.c_ulong(512)
+    ok = ctypes.windll.secur32.GetUserNameExW(2, buf, ctypes.byref(largo))     # DOMINIO\\usuario
+    return buf.value if ok & 0xFF else ""
+
 def elevar():
-    args = "" if getattr(sys, "frozen", False) else f'"{os.path.abspath(__file__)}"'
-    return ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, args, None, 1) > 32
+    args = [] if getattr(sys, "frozen", False) else [f'"{os.path.abspath(__file__)}"']
+    args.append(f'"--de={cuenta_actual()}"')
+    return ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, " ".join(args), None, 1) > 32
+
+def confirmar_cuenta():
+    """Si se elevó con otra cuenta, avisa: se analizarían los archivos de esa cuenta."""
+    origen = next((a[5:] for a in sys.argv[1:] if a.startswith("--de=")), "")
+    actual = cuenta_actual()
+    if not origen or not actual or origen.lower() == actual.lower():
+        return True
+    texto = (f"WinSweep se ha abierto como {actual}, no como {origen}.\n\n"
+             "Los temporales, cachés, documentos, programas e historial que verás son los de "
+             f"{actual}.\n\n¿Continuar de todas formas?")
+    # Sí/No, icono de aviso, "No" por defecto, en primer plano
+    return ctypes.windll.user32.MessageBoxW(None, texto, "WinSweep", 0x4 | 0x30 | 0x100 | 0x10000) == 6
+
+class Servidor(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):      # sin consola, se anota en el log
+        LOG.warning("Error en una conexión", exc_info=True)
 
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -76,6 +123,8 @@ class Web(BaseHTTPRequestHandler):
         if self.path == "/heartbeat":
             return self.enviar({})
         if self.path == "/admin":
+            if cleaner.OCUPADO.locked():      # reiniciar cortaría la limpieza a medias
+                return self.enviar({"error": "Espera a que termine la limpieza"}, codigo=409)
             if not elevar():
                 return self.enviar({"error": "No se concedieron los permisos"}, codigo=403)
             self.enviar({})
@@ -88,6 +137,7 @@ class Web(BaseHTTPRequestHandler):
             datos = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             self.enviar(RUTAS[self.path](datos))
         except Exception as e:
+            LOG.error("Fallo en %s", self.path, exc_info=True)
             self.enviar({"error": str(e)}, codigo=500)
         finally:
             with cerrojo:
@@ -95,19 +145,29 @@ class Web(BaseHTTPRequestHandler):
             latido = time.time()
 
 def vigilar(servidor):
+    global latido
+    anterior = time.time()
     while ocupado or time.time() - latido < 60:
         time.sleep(1)
+        ahora = time.time()
+        if ahora - anterior > 10:      # el equipo estuvo suspendido: otro margen de 60 s
+            latido = max(latido, ahora)
+        anterior = ahora
     scanner.cancelar()
     servidor.shutdown()
 
 if __name__ == "__main__":
     try:
+        if not confirmar_cuenta():
+            sys.exit()
         if not os.path.isfile(os.path.join(WEB, "index.html")):
             raise FileNotFoundError("Falta la carpeta web")
-        servidor = ThreadingHTTPServer(("127.0.0.1", 0), Web)
+        servidor = Servidor(("127.0.0.1", 0), Web)
+        LOG.info("Inicio en Windows %s", ".".join(map(str, sys.getwindowsversion()[:3])))
         threading.Thread(target=vigilar, args=(servidor,), daemon=True).start()
         webbrowser.open(f"http://127.0.0.1:{servidor.server_port}/?t={TOKEN}")
         servidor.serve_forever()
         servidor.server_close()
     except Exception as e:
+        LOG.critical("Error fatal", exc_info=True)
         error_fatal(str(e))

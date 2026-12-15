@@ -1,19 +1,35 @@
-import codecs, ctypes, json, os, re, subprocess, winreg
+import codecs, ctypes, json, os, re, subprocess, uuid, winreg
+from . import scanner
 
 CACHE = {}
+# nombres de accesos directos demasiado comunes para atribuirlos a un programa
+GENERICOS = {"help", "ayuda", "update", "updater", "launcher", "readme", "manual", "website", "settings",
+             "config", "support", "install", "installer", "windows", "microsoft", "application"}
 
 def ps(guion):
     orden = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " + guion + " | ConvertTo-Json -Compress"
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-Command", orden], capture_output=True,
                            stdin=subprocess.DEVNULL, timeout=30, creationflags=0x08000000)
-        datos = json.loads(r.stdout.decode("utf-8-sig") or "[]")
+        texto = r.stdout.decode("utf-8-sig").strip()
+        if r.returncode and not texto:
+            raise OSError(f"código de salida {r.returncode}")
+        datos = json.loads(texto or "[]")
         return datos if isinstance(datos, list) else [datos]
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return []
+    except subprocess.TimeoutExpired:
+        scanner.log("WARN", "PowerShell tardó más de 30 s: el inventario puede estar incompleto")
+    except (OSError, ValueError) as e:
+        scanner.log("WARN", f"PowerShell falló ({e}): el inventario puede estar incompleto")
+    return []
 
 def valores(k):
     return [winreg.EnumValue(k, i)[:2] for i in range(winreg.QueryInfoKey(k)[1])]
+
+def ejecutado(dato):
+    """Descarta entradas de UserAssist que existen pero no registran ningún uso."""
+    if not isinstance(dato, bytes) or len(dato) < 68:
+        return True
+    return any(dato[4:12]) or any(dato[60:68])     # contadores o fecha de última ejecución
 
 def usos():
     rutas, atajos = set(), set()
@@ -21,7 +37,9 @@ def usos():
     for guid in ("{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}", "{F4E57C4B-2036-45F0-A9AB-443BCFE33D9F}"):
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, f"{base}\\{guid}\\Count") as k:
-                for nombre, _ in valores(k):
+                for nombre, dato in valores(k):
+                    if not ejecutado(dato):
+                        continue
                     ruta = codecs.decode(nombre, "rot13").lower()
                     for g, var in (("{6d809377-6af0-444b-8957-a3773f02200e}", "ProgramW6432"),
                                    ("{7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e}", "ProgramFiles(x86)"),
@@ -40,15 +58,38 @@ def usos():
     # destinos reales de los accesos directos usados
     enlaces = ps("$w=New-Object -ComObject WScript.Shell; Get-ChildItem "
                  "\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\",\"$env:ProgramData\\Microsoft\\Windows\\Start Menu\","
-                 "([Environment]::GetFolderPath('Desktop')) -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | "
+                 "([Environment]::GetFolderPath('Desktop')),([Environment]::GetFolderPath('CommonDesktopDirectory')) -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | "
                  "ForEach-Object { @{n=$_.BaseName;t=$w.CreateShortcut($_.FullName).TargetPath} }")
     rutas |= {e["t"].lower() for e in enlaces if e.get("t") and e["n"].lower() in atajos}
     nombres = atajos | {os.path.splitext(os.path.basename(r))[0] for r in rutas}
-    return rutas, {n for n in nombres if len(n) > 3 and not n.startswith(("uninstall", "desinstalar", "setup"))}
+    return rutas, {n for n in nombres if len(n) > 3 and n not in GENERICOS
+                   and not n.startswith(("uninstall", "desinstalar", "setup"))}
+
+def leer_programa(clave, nombre_clave, rutas, nombres, raices):
+    with winreg.OpenKey(clave, nombre_clave) as p:
+        d = dict(valores(p))
+    nombre = str(d.get("DisplayName") or "").strip()
+    if not nombre or str(d.get("SystemComponent")) == "1":
+        return None
+    sitio = str(d.get("InstallLocation") or "").strip('" \\').lower()
+    usado = bool(sitio and sitio not in raices and any(r.startswith(sitio + "\\") for r in rutas)) or any(
+        re.search(rf"\b{re.escape(n)}\b", nombre.lower()) for n in nombres)
+    try:
+        tam = max(0, int(d.get("EstimatedSize") or 0)) * 1024
+    except (TypeError, ValueError):
+        tam = 0
+    return {"nombre": nombre, "version": str(d.get("DisplayVersion") or ""),
+            "editor": str(d.get("Publisher") or ""), "fecha": str(d.get("InstallDate") or ""),
+            "tam": tam, "origen": "Win32", "estado": "Usado" if usado else "Sin registro",
+            "orden": str(d.get("UninstallString") or d.get("QuietUninstallString") or "")}
 
 def listar():
     rutas, nombres = usos()
     apps = {}
+    # carpetas comunes: si un programa las declara como propias, no prueban que se haya usado
+    raices = {os.environ.get(v, "").rstrip("\\").lower() for v in
+              ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA", "APPDATA",
+               "ProgramData", "WINDIR", "SystemDrive", "USERPROFILE")}
     sub = r"Microsoft\Windows\CurrentVersion\Uninstall"
     for hive, base in ((winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\"),
                        (winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\"),
@@ -56,20 +97,12 @@ def listar():
         try:
             with winreg.OpenKey(hive, base + sub) as k:
                 for i in range(winreg.QueryInfoKey(k)[0]):
-                    with winreg.OpenKey(k, winreg.EnumKey(k, i)) as p:
-                        d = dict(valores(p))
-                    nombre = d.get("DisplayName")
-                    if not nombre or d.get("SystemComponent") == 1:
+                    try:                        # una subclave ilegible no corta el resto
+                        app = leer_programa(k, winreg.EnumKey(k, i), rutas, nombres, raices)
+                    except OSError:
                         continue
-                    sitio = str(d.get("InstallLocation", "")).strip('" \\').lower()
-                    usado = bool(sitio and any(r.startswith(sitio + "\\") for r in rutas)) or any(
-                        re.search(rf"\b{re.escape(n)}\b", nombre.lower()) for n in nombres)
-                    apps[nombre] = {
-                        "nombre": nombre, "version": str(d.get("DisplayVersion") or ""),
-                        "editor": str(d.get("Publisher") or ""), "fecha": str(d.get("InstallDate") or ""),
-                        "tam": int(d.get("EstimatedSize", 0)) * 1024, "origen": "Win32",
-                        "estado": "Usado" if usado else "Sin registro",
-                        "orden": d.get("UninstallString") or d.get("QuietUninstallString") or ""}
+                    if app:
+                        apps[(app["nombre"].lower(), app["version"])] = app
         except OSError:
             pass
     tienda = ps("$n=@{}; Get-StartApps | ForEach-Object { $n[($_.AppID -split '!')[0]]=$_.Name }; "
@@ -82,9 +115,10 @@ def listar():
                                    "orden": "ms-settings:appsfeatures"}
     CACHE.clear()
     res = []
-    for i, p in enumerate(apps.values()):
-        CACHE[str(i)] = p.pop("orden")
-        res.append({**p, "id": str(i), "desinstalable": bool(CACHE[str(i)])})
+    for p in apps.values():
+        ident = uuid.uuid4().hex     # una lista antigua no puede apuntar a otro programa
+        CACHE[ident] = p.pop("orden")
+        res.append({**p, "id": ident, "desinstalable": bool(CACHE[ident])})
     return res
 
 def desinstalar(ident):

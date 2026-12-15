@@ -1,4 +1,4 @@
-import collections, glob, os, threading, time, winreg
+import collections, glob, os, sys, threading, time, uuid, winreg
 
 E = os.environ
 L, R, W = E["LOCALAPPDATA"], E["APPDATA"], E["WINDIR"]
@@ -7,6 +7,23 @@ ITEMS, ESTADO = {}, {"activo": False, "revisados": 0, "ruta": "", "pct": 0, "est
 parar = threading.Event()
 CERROJO = threading.Lock()
 LOGS = collections.deque(maxlen=30)
+
+def rutas_propias():
+    """Archivos de la propia aplicación: nunca se listan ni se borran."""
+    if getattr(sys, "frozen", False):
+        rutas = [sys.executable, sys._MEIPASS]     # WinSweep.exe y _internal
+    else:
+        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        rutas = [os.path.join(raiz, n) for n in ("winsweep.py", "core", "web", "build.bat")]
+    return {os.path.normcase(os.path.abspath(r)) for r in rutas}
+
+PROPIAS = rutas_propias()
+
+def entero(valor, defecto, minimo=0):
+    try:
+        return max(minimo, int(float(valor)))
+    except (TypeError, ValueError, OverflowError):
+        return defecto
 
 def log(nivel, texto):
     with CERROJO:
@@ -76,7 +93,7 @@ def recorrer(raiz):
                 for f in it:
                     try:
                         st = f.stat(follow_symlinks=False)
-                        if st.st_file_attributes & OCULTOS:
+                        if st.st_file_attributes & OCULTOS or os.path.normcase(f.path) in PROPIAS:
                             continue
                         if not f.is_dir(follow_symlinks=False):
                             yield f, st
@@ -91,14 +108,14 @@ def recorrer(raiz):
 
 def escanear(cfg):
     try:
-        dias, dias_temp = max(1, int(cfg.get("dias", 180))), max(0, int(cfg.get("dias_temp", 1)))
+        dias, dias_temp = entero(cfg.get("dias"), 180, 1), entero(cfg.get("dias_temp"), 1)
         try:
             recientes = {n[:-4].lower() for n in os.listdir(os.path.join(R, r"Microsoft\Windows\Recent"))
                          if n.lower().endswith(".lnk")}
         except OSError:
             recientes = set()
             log("WARN", "No se pudo leer la lista de archivos recientes")
-        cats, ahora, vistos, n = categorias(), time.time(), set(), 0
+        cats, ahora, vistos = categorias(), time.time(), set()
         contador = 0
         for i, (cat, (_, raices, exts, modo)) in enumerate(cats.items()):
             poner(pct=int(100 * i / len(cats)), estado=cats[cat][0])
@@ -121,12 +138,12 @@ def escanear(cfg):
                     if cat == "sin_uso" and st.st_file_attributes & (0x2 | 0x4):   # oculto o de sistema
                         continue
                     vistos.add(f.path.lower())
-                    n += 1
                     marcas = []
                     if modo == "papelera" and os.path.exists(f.path + ":Zone.Identifier"):
                         marcas.append("Descargado")
+                    ident = uuid.uuid4().hex     # no se repite entre escaneos
                     with CERROJO:
-                        ITEMS[str(n)] = {"id": str(n), "cat": cat, "modo": modo, "ruta": f.path,
+                        ITEMS[ident] = {"id": ident, "cat": cat, "modo": modo, "ruta": f.path,
                                          "tam": st.st_size, "dias": edad, "marcas": marcas}
             poner(revisados=contador)
             log("OK", f'{cats[cat][0]}: {sum(x["cat"] == cat for x in obtener_items())} archivos')
@@ -142,11 +159,13 @@ def escanear(cfg):
         ESTADO["activo"] = False
 
 def iniciar(cfg):
-    if not ESTADO["activo"]:
-        parar.clear()
-        with CERROJO:
+    with CERROJO:                        # comprobar y marcar en un solo paso
+        nuevo = not ESTADO["activo"]
+        if nuevo:
+            parar.clear()
             ITEMS.clear()
-        poner(activo=True, revisados=0, pct=0, ruta="", estado="Preparando")
+            ESTADO.update(activo=True, revisados=0, pct=0, ruta="", estado="Preparando")
+    if nuevo:
         threading.Thread(target=escanear, args=(cfg,), daemon=True).start()
     return progreso()
 
@@ -162,7 +181,7 @@ def resultados(f):
     if f.get("resumen"):
         return {"resumen": resumen}
     texto, ext = f.get("texto", "").lower(), f.get("ext", "").lower().lstrip(".")
-    minimo, dias = float(f.get("min_mb") or 0) * 1048576, int(f.get("dias") or 0)
+    minimo, dias = float(f.get("min_mb") or 0) * 1048576, entero(f.get("dias"), 0)
     lista = [x for x in todos if (not f.get("cat") or x["cat"] == f["cat"])
              and texto in x["ruta"].lower() and (not ext or x["ruta"].lower().endswith("." + ext))
              and x["tam"] >= minimo and x["dias"] >= dias]
