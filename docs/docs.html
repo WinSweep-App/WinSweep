@@ -78,7 +78,7 @@
       <section id="introduccion" class="doc-section">
         <h1 data-i18n="doc.s1.h1">Documentación técnica de WinSweep</h1>
         <p class="doc-lead" data-i18n="doc.s1.lead">
-          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.1.
+          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.2.
         </p>
         <p data-i18n="doc.s1.p1">
           WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code>, además de subprocesos de PowerShell para consultar paquetes Appx y accesos directos.
@@ -91,10 +91,10 @@
       <section id="primeros-pasos" class="doc-section">
         <h2 data-i18n="doc.s2.h2">Primeros pasos y SmartScreen</h2>
         <p data-i18n="doc.s2.p1">
-          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.1.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
+          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.2.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
         </p>
         <ol>
-          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.1.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.1/WinSweepv1.0.1.zip">GitHub Releases</a>.</li>
+          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.2.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.2/WinSweepv1.0.2.zip">GitHub Releases</a>.</li>
           <li data-i18n="doc.s2.li2">Extrae el contenido completo del archivo comprimido. La carpeta <code>_internal</code> debe permanecer junto a <code>WinSweep.exe</code>.</li>
           <li data-i18n="doc.s2.li3">Ejecuta <code>WinSweep.exe</code>. Si deseas verificar la integridad del archivo antes de abrirlo, comprueba su suma SHA-256 en PowerShell:</li>
         </ol>
@@ -104,8 +104,8 @@
             <span>PowerShell</span>
             <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
           </div>
-          <pre><code>(Get-FileHash .\WinSweepv1.0.1.zip -Algorithm SHA256).Hash
-# Esperado: 226A8A99E09A03C3AB3E3F2B194195BD1F03521E33553F89985693293614D3FC</code></pre>
+          <pre><code>(Get-FileHash .\WinSweepv1.0.2.zip -Algorithm SHA256).Hash
+# Esperado: C63365D58DC6B0970A1572CCE25DA72482CF26F33115457851A9DD4B6013F60D</code></pre>
         </div>
 
         <div class="callout warn">
@@ -202,7 +202,7 @@
 
         <div class="callout info">
           <strong data-i18n="doc.s3.noteT">Control de procesos abiertos y permisos</strong>
-          <span data-i18n="doc.s3.noteB">Antes de limpiar, <code>core/cleaner.py</code> consulta <code>tasklist</code> y advierte si Chrome, Edge, Firefox, Brave, Opera, Discord, Spotify o Teams están abiertos. Si algún archivo de borrado permanente tiene atributo de solo lectura, intenta retirarlo con <code>os.chmod</code> antes de eliminarlo. Los archivos <code>thumbcache_*.db</code> bloqueados por <code>explorer.exe</code> se registran en la consola como aviso sin abortar el resto de la limpieza.</span>
+          <span data-i18n="doc.s3.noteB">Antes de limpiar navegadores o aplicaciones, <code>core/cleaner.py</code> consulta <code>tasklist</code> y advierte si Chrome, Edge, Firefox, Brave, Opera, Discord, Spotify o Teams están abiertos. Si algún archivo de borrado permanente tiene atributo de solo lectura, intenta retirarlo con <code>os.chmod</code> antes de eliminarlo. Los archivos <code>thumbcache_*.db</code> bloqueados por <code>explorer.exe</code> se registran en la consola como aviso sin abortar el resto de la limpieza.</span>
         </div>
       </section>
 
@@ -214,7 +214,7 @@
         <ul>
           <li data-i18n="doc.s4.li1"><strong>Instaladores antiguos (<code>instaladores</code>):</strong> busca en Descargas extensiones <code>.exe</code>, <code>.msi</code>, <code>.msix</code>, <code>.zip</code>, <code>.rar</code>, <code>.7z</code> e <code>.iso</code> cuya fecha más reciente entre modificación y creación (<code>max(st_mtime, st_ctime)</code>) supere el umbral configurado (180 días por defecto).</li>
           <li data-i18n="doc.s4.li2"><strong>Archivos sin uso probable (<code>sin_uso</code>):</strong> analiza Documentos, Escritorio y Descargas excluyendo archivos ocultos o de sistema (<code>0x2 | 0x4</code>), ficheros <code>.ini</code> y <code>.lnk</code>, y nombres presentes en la lista de accesos recientes de Windows (<code>%APPDATA%\Microsoft\Windows\Recent\*.lnk</code>).</li>
-          <li data-i18n="doc.s4.li3"><strong>Etiquetas informativas:</strong> marca como <code>Descargado</code> los archivos que conservan el flujo NTFS <code>:Zone.Identifier</code> y como <code>Mismo tamaño que otro</code> los archivos mayores de 1 MB que comparten tamaño exacto en bytes con otro elemento listado.</li>
+          <li data-i18n="doc.s4.li3"><strong>Etiquetas informativas:</strong> marca como <code>Descargado</code> los archivos que conservan el flujo NTFS <code>:Zone.Identifier</code> y como <code>Duplicado exacto</code> los archivos mayores de 1 MB con contenido idéntico (verificado mediante huella rápida y <code>SHA-256</code>).</li>
         </ul>
 
         <div class="callout warn">
@@ -276,6 +276,7 @@
 │   ├── scanner.py       # Escáner multihilo por categorías con progreso y logs
 │   ├── cleaner.py       # Limpieza permanente, Papelera, Tasklist e historial JSON
 │   └── programs.py      # Inventario Win32 + Store, UserAssist y desinstalación
+├── tests/
 ├── web/                 # Interfaz web interna servida en 127.0.0.1 (empaquetada en el .exe)
 │   ├── index.html
 │   ├── styles.css

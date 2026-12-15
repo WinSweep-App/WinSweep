@@ -8,12 +8,12 @@ Utilidad portátil para Windows 10 y Windows 11 (64 bits) enfocada en la limpiez
 
 ## Descarga y uso
 
-1. Descarga la última versión desde [**GitHub Releases**](https://github.com/WinSweep-App/WinSweep/releases/latest) (versión actual: [`WinSweepv1.0.1.zip`](https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.1/WinSweepv1.0.1.zip), 8,71 MB).
+1. Descarga la última versión desde [**GitHub Releases**](https://github.com/WinSweep-App/WinSweep/releases/latest) (versión actual: [`WinSweepv1.0.2.zip`](https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.2/WinSweepv1.0.2.zip), 8,72 MB).
 2. Descomprime el archivo `.zip` completo (la carpeta `_internal` debe permanecer junto a `WinSweep.exe`).
 3. Ejecuta `WinSweep.exe`. La interfaz se abrirá en tu navegador predeterminado.
 
-**Verificación SHA-256 (`WinSweepv1.0.1.zip`):**
-`226A8A99E09A03C3AB3E3F2B194195BD1F03521E33553F89985693293614D3FC`
+**Verificación SHA-256 (`WinSweepv1.0.2.zip`):**
+`C63365D58DC6B0970A1572CCE25DA72482CF26F33115457851A9DD4B6013F60D`
 
 > **Nota sobre Windows Defender SmartScreen:** El ejecutable no incluye firma digital comercial (Authenticode). Al abrirlo por primera vez, Windows puede mostrar *"Windows protegió su PC"*. Pulsa **Más información → Ejecutar de todas formas**, o compílalo directamente desde el código fuente.
 
@@ -36,7 +36,7 @@ cd WinSweep
 :: Ejecutar directamente sin compilar
 py winsweep.py
 
-:: Compilar ejecutable portátil con PyInstaller (genera dist\WinSweepv1.0.1.zip y su SHA-256)
+:: Compilar ejecutable portátil con PyInstaller (genera dist\WinSweepv1.0.2.zip y su SHA-256)
 .\build.bat
 ~~~
 
