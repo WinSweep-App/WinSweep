@@ -50,13 +50,13 @@ RUTAS = {
     "/progreso": lambda d: scanner.progreso(),
     "/cancelar": lambda d: scanner.cancelar(),
     "/resultados": lambda d: scanner.resultados(d),
-    "/comprobar": lambda d: cleaner.navegadores_abiertos(),
+    "/comprobar": lambda d: cleaner.navegadores_abiertos(d.get("cats")),
     "/limpiar": lambda d: cleaner.limpiar(d),
     "/papelera": lambda d: cleaner.papelera(d.get("vaciar", False)),
     "/historial": lambda d: cleaner.historial(),
-    "/abrir-ubicacion": lambda d: cleaner.abrir(d["id"]),
+    "/abrir-ubicacion": lambda d: cleaner.abrir(d.get("id")),
     "/programas": lambda d: programs.listar(),
-    "/desinstalar": lambda d: programs.desinstalar(d["id"]),
+    "/desinstalar": lambda d: programs.desinstalar(d.get("id")),
     "/ajustes-apps": lambda d: os.startfile("ms-settings:appsfeatures"),
 }
 
@@ -86,7 +86,8 @@ def confirmar_cuenta():
 
 class Servidor(ThreadingHTTPServer):
     def handle_error(self, request, client_address):      # sin consola, se anota en el log
-        LOG.warning("Error en una conexión", exc_info=True)
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            LOG.warning("Error en una conexión", exc_info=True)
 
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -127,14 +128,21 @@ class Web(BaseHTTPRequestHandler):
                 return self.enviar({"error": "Espera a que termine la limpieza"}, codigo=409)
             if not elevar():
                 return self.enviar({"error": "No se concedieron los permisos"}, codigo=403)
+            scanner.cancelar()
             self.enviar({})
             return threading.Thread(target=self.server.shutdown).start()
         if self.path not in RUTAS:
             return self.enviar({}, codigo=404)
+        try:
+            largo = max(0, int(self.headers.get("Content-Length") or 0))
+            datos = json.loads(self.rfile.read(largo) or b"{}")
+            if not isinstance(datos, dict):
+                raise ValueError("Se esperaba un objeto JSON")
+        except (ValueError, UnicodeDecodeError) as e:
+            return self.enviar({"error": f"Petición inválida: {e}"}, codigo=400)
         with cerrojo:
             ocupado += 1
         try:
-            datos = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             self.enviar(RUTAS[self.path](datos))
         except Exception as e:
             LOG.error("Fallo en %s", self.path, exc_info=True)

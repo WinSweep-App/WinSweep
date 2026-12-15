@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es" data-t="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WinSweep</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<aside>
+  <h1><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3b82f6"/><path d="M22 6l-8 11M9 17l10 6-4 4-10-6z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>WinSweep <small>v1.0</small></h1>
+  <span id="rol" class="badge">Comprobando permisos</span>
+  <nav>
+    <button data-v="resumen">Resumen del equipo</button>
+    <button data-v="limpieza">Limpieza inteligente</button>
+    <button data-v="archivos">Archivos grandes y sin uso</button>
+    <button data-v="programas">Programas instalados</button>
+    <button data-v="historial">Historial</button>
+  </nav>
+  <button id="tema">Cambiar tema</button>
+</aside>
+<main><div id="vista"></div></main>
+<footer hidden><span id="sel"></span><div><button id="vaciarsel">Vaciar selección</button> <button id="limpiar" class="primario">Limpiar selección</button></div></footer>
+<dialog id="modal"><div id="texto"></div><form method="dialog"><button>Cancelar</button><button value="si" class="primario">Confirmar</button></form></dialog>
+<div id="toast" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body></html>

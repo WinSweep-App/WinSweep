@@ -1,0 +1,15 @@
+Hola, continuamos con el desarrollo de **WinSweep**, mi utilidad portátil de limpieza y gestión local para Windows 10/11. Te adjunto el archivo `contexto_winsweep.txt` con la estructura y el código completo y actualizado de todo mi proyecto (`D:\WinSweep\WinSweep`).
+
+ESTADO ACTUAL DEL PROYECTO:
+- Repositorio oficial en GitHub: `https://github.com/WinSweep-App/WinSweep`
+- Web pública y documentación desplegadas en GitHub Pages (`/docs`): `https://winsweep-app.github.io/WinSweep/`
+- Versión actual publicada en Releases: `v1.0.0` (`WinSweepv1.0.0.zip`, 8,34 MB).
+
+HOJA DE RUTA PARA ESTA SESIÓN (POR FASES):
+1. **Auditoría técnica de la aplicación (`WinSweep.exe` / Python + Web local):** Revisar a fondo `winsweep.py`, `core/` (`scanner.py`, `cleaner.py`, `programs.py`, `system_info.py`), `web/` y `build.bat` para detectar posibles bugs, manejo de errores, permisos o mejoras de rendimiento y seguridad.
+2. **Rediseño visual del `README.md` del repositorio:** Transformar el `README.md` de GitHub para que tenga un acabado profesional con insignias (*badges* de versión, licencia MIT, Windows 10/11, descarga directa), tabla de módulos, vista previa y estructura limpia de proyecto Open Source.
+3. **Pulido visual de la web (`docs/index.html` y `docs/docs.html`):** Seguir elevando el nivel visual de la landing page y la documentación.
+
+REGLA ESTRICTA DE TRABAJO:
+- **Trabajaremos estrictamente paso a paso**, una sola tarea o archivo por turno, esperando mi confirmación antes de pasar al siguiente.
+- **Empieza ahora mismo únicamente con el Paso 1:** lee el código adjunto y preséntame un informe técnico conciso de auditoría de `winsweep.py` y los módulos de `core/`, señalando qué funciona bien, posibles fallos o edge cases en Windows 10/11, y qué mejoras priorizarías.

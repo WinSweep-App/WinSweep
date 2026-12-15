@@ -1,4 +1,4 @@
-import codecs, ctypes, json, os, re, subprocess, uuid, winreg
+import base64, codecs, ctypes, json, os, re, subprocess, uuid, winreg
 from . import scanner
 
 CACHE = {}
@@ -7,20 +7,47 @@ GENERICOS = {"help", "ayuda", "update", "updater", "launcher", "readme", "manual
              "config", "support", "install", "installer", "windows", "microsoft", "application"}
 
 def ps(guion):
-    orden = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " + guion + " | ConvertTo-Json -Compress"
+    orden = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " + guion
+    b64 = base64.b64encode(orden.encode("utf-16le")).decode("ascii")
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", orden], capture_output=True,
+        r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", b64], capture_output=True,
                            stdin=subprocess.DEVNULL, timeout=30, creationflags=0x08000000)
         texto = r.stdout.decode("utf-8-sig").strip()
         if r.returncode and not texto:
             raise OSError(f"código de salida {r.returncode}")
-        datos = json.loads(texto or "[]")
-        return datos if isinstance(datos, list) else [datos]
+        return json.loads(texto or "{}")
     except subprocess.TimeoutExpired:
         scanner.log("WARN", "PowerShell tardó más de 30 s: el inventario puede estar incompleto")
     except (OSError, ValueError) as e:
         scanner.log("WARN", f"PowerShell falló ({e}): el inventario puede estar incompleto")
-    return []
+    return {}
+
+def consultar_ps(atajos):
+    b_atajos = base64.b64encode(json.dumps(sorted(atajos)).encode("utf-8")).decode("ascii") if atajos else ""
+    guion = (
+        "$t=@();"
+        f"$b='{b_atajos}';"
+        "if($b){"
+        "$a=[System.Collections.Generic.HashSet[string]]::new("
+        "[string[]]([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b))|ConvertFrom-Json),"
+        "[StringComparer]::OrdinalIgnoreCase);"
+        "$w=New-Object -ComObject WScript.Shell;"
+        "$t=@(Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\",\"$env:ProgramData\\Microsoft\\Windows\\Start Menu\","
+        "([Environment]::GetFolderPath('Desktop')),([Environment]::GetFolderPath('CommonDesktopDirectory')) -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | "
+        "Where-Object { $a.Contains($_.BaseName) } | "
+        "ForEach-Object { $w.CreateShortcut($_.FullName).TargetPath } | Where-Object { $_ })"
+        "};"
+        "$n=@{}; Get-StartApps | ForEach-Object { $n[($_.AppID -split '!')[0]]=$_.Name };"
+        "$s=@(Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $n[$_.PackageFamilyName] } | "
+        "ForEach-Object { @{n=$n[$_.PackageFamilyName];v=\"$($_.Version)\";f=$_.PackageFamilyName} });"
+        "@{t=$t;s=$s} | ConvertTo-Json -Compress -Depth 4"
+    )
+    datos = ps(guion)
+    if not isinstance(datos, dict):
+        return [], []
+    destinos = datos.get("t") or []
+    tienda = datos.get("s") or []
+    return (destinos if isinstance(destinos, list) else [destinos]), (tienda if isinstance(tienda, list) else [tienda])
 
 def valores(k):
     return [winreg.EnumValue(k, i)[:2] for i in range(winreg.QueryInfoKey(k)[1])]
@@ -31,7 +58,7 @@ def ejecutado(dato):
         return True
     return any(dato[4:12]) or any(dato[60:68])     # contadores o fecha de última ejecución
 
-def usos():
+def usos_registro():
     rutas, atajos = set(), set()
     base = r"Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist"
     for guid in ("{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}", "{F4E57C4B-2036-45F0-A9AB-443BCFE33D9F}"):
@@ -55,15 +82,7 @@ def usos():
                         rutas.add(ruta)
         except OSError:
             pass
-    # destinos reales de los accesos directos usados
-    enlaces = ps("$w=New-Object -ComObject WScript.Shell; Get-ChildItem "
-                 "\"$env:APPDATA\\Microsoft\\Windows\\Start Menu\",\"$env:ProgramData\\Microsoft\\Windows\\Start Menu\","
-                 "([Environment]::GetFolderPath('Desktop')),([Environment]::GetFolderPath('CommonDesktopDirectory')) -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | "
-                 "ForEach-Object { @{n=$_.BaseName;t=$w.CreateShortcut($_.FullName).TargetPath} }")
-    rutas |= {e["t"].lower() for e in enlaces if e.get("t") and e["n"].lower() in atajos}
-    nombres = atajos | {os.path.splitext(os.path.basename(r))[0] for r in rutas}
-    return rutas, {n for n in nombres if len(n) > 3 and n not in GENERICOS
-                   and not n.startswith(("uninstall", "desinstalar", "setup"))}
+    return rutas, atajos
 
 def leer_programa(clave, nombre_clave, rutas, nombres, raices):
     with winreg.OpenKey(clave, nombre_clave) as p:
@@ -72,7 +91,7 @@ def leer_programa(clave, nombre_clave, rutas, nombres, raices):
     if not nombre or str(d.get("SystemComponent")) == "1":
         return None
     sitio = str(d.get("InstallLocation") or "").strip('" \\').lower()
-    usado = bool(sitio and sitio not in raices and any(r.startswith(sitio + "\\") for r in rutas)) or any(
+    usado = bool(len(sitio) > 2 and sitio not in raices and any(r.startswith(sitio + "\\") for r in rutas)) or any(
         re.search(rf"\b{re.escape(n)}\b", nombre.lower()) for n in nombres)
     try:
         tam = max(0, int(d.get("EstimatedSize") or 0)) * 1024
@@ -84,7 +103,12 @@ def leer_programa(clave, nombre_clave, rutas, nombres, raices):
             "orden": str(d.get("UninstallString") or d.get("QuietUninstallString") or "")}
 
 def listar():
-    rutas, nombres = usos()
+    rutas, atajos = usos_registro()
+    destinos, tienda = consultar_ps(atajos)
+    rutas |= {str(t).lower() for t in destinos if t}
+    nombres = atajos | {os.path.splitext(os.path.basename(r))[0] for r in rutas}
+    nombres = {n for n in nombres if len(n) > 3 and n not in GENERICOS
+               and not n.startswith(("uninstall", "desinstalar", "setup"))}
     apps = {}
     # carpetas comunes: si un programa las declara como propias, no prueban que se haya usado
     raices = {os.environ.get(v, "").rstrip("\\").lower() for v in
@@ -105,14 +129,16 @@ def listar():
                         apps[(app["nombre"].lower(), app["version"])] = app
         except OSError:
             pass
-    tienda = ps("$n=@{}; Get-StartApps | ForEach-Object { $n[($_.AppID -split '!')[0]]=$_.Name }; "
-                "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $n[$_.PackageFamilyName] } | "
-                "ForEach-Object { @{n=$n[$_.PackageFamilyName];v=\"$($_.Version)\";f=$_.PackageFamilyName} }")
     for a in tienda:
-        usado = any(r.startswith(a["f"].lower() + "!") for r in rutas)
-        apps["store:" + a["f"]] = {"nombre": a["n"], "version": a["v"], "editor": "", "fecha": "", "tam": 0,
-                                   "origen": "Microsoft Store", "estado": "Usado" if usado else "Sin registro",
-                                   "orden": "ms-settings:appsfeatures"}
+        if not isinstance(a, dict):
+            continue
+        fam, nom = a.get("f"), a.get("n")
+        if not fam or not nom:
+            continue
+        usado = any(r.startswith(fam.lower() + "!") for r in rutas)
+        apps["store:" + fam] = {"nombre": nom, "version": str(a.get("v") or ""), "editor": "", "fecha": "", "tam": 0,
+                                "origen": "Microsoft Store", "estado": "Usado" if usado else "Sin registro",
+                                "orden": "ms-settings:appsfeatures"}
     CACHE.clear()
     res = []
     for p in apps.values():

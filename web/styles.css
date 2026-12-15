@@ -21,6 +21,7 @@ button:disabled,button:disabled:hover{opacity:.55;cursor:default}
 .tarjeta{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:16px}
 .tarjeta b{display:block;font-size:18px;overflow-wrap:anywhere}
 button.tarjeta{text-align:left}button.tarjeta:hover{border-color:var(--a)}
+button.tarjeta.activo{border-color:var(--a);background:var(--h)}
 .fila{display:flex;gap:14px;align-items:center;background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px 16px;margin:8px 0}
 .fila:hover{background:var(--h)}.fila>div{flex:1}.fila p{margin:0}
 input.sw{appearance:none;width:42px;height:24px;padding:0;border-radius:20px;background:var(--h);position:relative;cursor:pointer;flex:none}
@@ -35,7 +36,7 @@ input.sw:checked{background:var(--a)}input.sw:checked::after{left:21px;backgroun
 .tabla{max-height:60vh;overflow:auto;background:var(--c);border:1px solid var(--l);border-radius:12px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--l)}
-th{position:sticky;top:0;background:var(--c);cursor:pointer}
+th{position:sticky;top:0;background:var(--c);z-index:1}th[data-k],th[data-o]{cursor:pointer}
 tr:hover td{background:var(--h)}td.ruta{overflow-wrap:anywhere}
 .badge{display:inline-block;align-self:flex-start;border:1px solid;border-radius:20px;padding:0 9px;font-size:12px;color:var(--av)}
 .ok{color:var(--ok)}.no{color:var(--no)}

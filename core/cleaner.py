@@ -7,11 +7,20 @@ HISTORIAL = os.path.join(DATOS, "historial.json")
 SIN_VENTANA = 0x08000000
 OCUPADO = threading.Lock()     # una sola limpieza o vaciado a la vez
 
-def navegadores_abiertos():
-    salida = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
-                            errors="ignore", stdin=subprocess.DEVNULL, creationflags=SIN_VENTANA).stdout.lower()
-    nombres = ("chrome", "msedge", "firefox", "brave", "opera", "discord", "spotify", "ms-teams")
-    return [n for n in nombres if f'"{n}.exe"' in salida]
+def navegadores_abiertos(cats=None):
+    objetivos = []
+    if cats is None or "navegadores" in cats:
+        objetivos += ["chrome", "msedge", "firefox", "brave", "opera"]
+    if cats is None or "apps" in cats:
+        objetivos += ["discord", "spotify", "ms-teams", "teams"]
+    if not objetivos:
+        return []
+    try:
+        salida = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
+                                errors="ignore", stdin=subprocess.DEVNULL, creationflags=SIN_VENTANA).stdout.lower()
+    except OSError:
+        return []
+    return [n for n in objetivos if f'"{n}.exe"' in salida]
 
 class OperacionShell(ctypes.Structure):     # SHFILEOPSTRUCTW (64 bits)
     _fields_ = [("hwnd", wintypes.HWND), ("funcion", wintypes.UINT), ("origen", ctypes.c_void_p),
@@ -76,14 +85,18 @@ def limpiar(d):
         OCUPADO.release()
 
 def ejecutar(d):
-    ids, cats = set(d.get("ids", [])), set(d.get("cats", []))
+    ids, cats = set(d.get("ids") or []), set(d.get("cats") or [])
     elegidos = [x for x in scanner.obtener_items()
                 if x["modo"] != "info" and (x["id"] in ids or (x["cat"] in cats and x["modo"] == "permanente"))]
     hechos, fallos, liberado, reciclado = [], [], 0, 0
+    usa_com = any(x["modo"] == "papelera" for x in elegidos)
+    com = ctypes.windll.ole32.CoInitializeEx(None, 2) if usa_com else -1
     try:
         for x in elegidos:
             ruta = x["ruta"]
             try:
+                if os.path.normcase(os.path.abspath(ruta)) in scanner.PROPIAS:
+                    raise OSError("archivo protegido de la aplicación")
                 if os.lstat(ruta).st_file_attributes & scanner.OCULTOS:
                     raise OSError("es un enlace o está en la nube")
                 if x["modo"] == "papelera":
@@ -107,6 +120,8 @@ def ejecutar(d):
             except OSError as e:
                 fallos.append(f"{ruta}: {e.strerror or e}")
     finally:                            # se registra lo hecho aunque algo falle a mitad
+        if com >= 0:
+            ctypes.windll.ole32.CoUninitialize()
         for fallo in fallos[-10:]:
             scanner.log("WARN", fallo)
         scanner.log("OK", f"Limpieza terminada: {len(hechos)} archivos, {len(fallos)} fallos")
@@ -142,6 +157,6 @@ def abrir(ident):
     if not item:
         raise RuntimeError("La lista ha cambiado: vuelve a escanear")
     ruta = item["ruta"]
-    if not os.path.exists(ruta):
+    if not os.path.lexists(ruta):
         raise RuntimeError("El archivo ya no existe")
     subprocess.Popen(f'explorer /select,"{ruta}"')

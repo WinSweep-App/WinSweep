@@ -1,7 +1,9 @@
 @echo off
 cd /d "%~dp0"
 rem Cambia VERSION en cada publicacion
-set VERSION=1.0.1
+set VERSION=1.0.2
+rem publicar.bat llama a: build.bat <version> nopause
+if not "%~1"=="" set VERSION=%~1
 set PYINSTALLER=6.22.3
 set ZIP=dist\WinSweepv%VERSION%.zip
 rem --onedir arranca rapido y da menos falsos positivos; --onefile crea un solo .exe pero tarda mas en abrir
@@ -17,10 +19,10 @@ copy /y LICENSE dist\WinSweep\LICENSE >nul || goto error
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; Compress-Archive -Path 'dist\WinSweep' -DestinationPath '%ZIP%' -Force" || goto error
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $h=(Get-FileHash -LiteralPath '%ZIP%' -Algorithm SHA256).Hash; Set-Content -LiteralPath '%ZIP%.sha256.txt' -Value ($h + '  WinSweepv%VERSION%.zip'); Write-Host ('SHA-256: ' + $h)" || goto error
 echo Listo: %ZIP%
-pause
+if /i not "%~2"=="nopause" pause
 exit /b 0
 
 :error
 echo Fallo al compilar. Revisa el mensaje anterior (se necesita Python 3.10 o superior).
-pause
+if /i not "%~2"=="nopause" pause
 exit /b 1
