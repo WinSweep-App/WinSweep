@@ -78,23 +78,23 @@
       <section id="introduccion" class="doc-section">
         <h1 data-i18n="doc.s1.h1">Documentación técnica de WinSweep</h1>
         <p class="doc-lead" data-i18n="doc.s1.lead">
-          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.0.
+          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.1.
         </p>
         <p data-i18n="doc.s1.p1">
-          WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code> y subprocesos de PowerShell cuando es necesario consultar paquetes Appx o mover archivos a la Papelera.
+          WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code>, además de subprocesos de PowerShell para consultar paquetes Appx y accesos directos.
         </p>
         <p data-i18n="doc.s1.p2">
-          Al abrir el ejecutable se inicia un servidor HTTP local en <code>127.0.0.1</code> y se abre la interfaz web en el navegador predeterminado. No realiza peticiones externas ni escribe telemetría; el único archivo persistente que genera es el historial de limpiezas en <code>%LOCALAPPDATA%\WinSweep\historial.json</code> (limitado a las últimas 50 operaciones).
+          Al abrir el ejecutable se inicia un servidor HTTP local en <code>127.0.0.1</code> y se abre la interfaz web en el navegador predeterminado. No realiza peticiones externas ni envía telemetría. En <code>%LOCALAPPDATA%\WinSweep</code> guarda el historial de limpiezas (<code>historial.json</code>, últimas 50 operaciones) y un registro de errores de tamaño limitado (<code>winsweep.log</code>).
         </p>
       </section>
 
       <section id="primeros-pasos" class="doc-section">
         <h2 data-i18n="doc.s2.h2">Primeros pasos y SmartScreen</h2>
         <p data-i18n="doc.s2.p1">
-          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.0.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
+          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.1.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
         </p>
         <ol>
-          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.0.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.0/WinSweepv1.0.0.zip">GitHub Releases</a>.</li>
+          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.1.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.1/WinSweepv1.0.1.zip">GitHub Releases</a>.</li>
           <li data-i18n="doc.s2.li2">Extrae el contenido completo del archivo comprimido. La carpeta <code>_internal</code> debe permanecer junto a <code>WinSweep.exe</code>.</li>
           <li data-i18n="doc.s2.li3">Ejecuta <code>WinSweep.exe</code>. Si deseas verificar la integridad del archivo antes de abrirlo, comprueba su suma SHA-256 en PowerShell:</li>
         </ol>
@@ -104,8 +104,8 @@
             <span>PowerShell</span>
             <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
           </div>
-          <pre><code>(Get-FileHash .\WinSweepv1.0.0.zip -Algorithm SHA256).Hash
-# Esperado: 116BEAB46B534CC19C077006E953DEED8C63D909FBE3716523104937655D9F04</code></pre>
+          <pre><code>(Get-FileHash .\WinSweepv1.0.1.zip -Algorithm SHA256).Hash
+# Esperado: 226A8A99E09A03C3AB3E3F2B194195BD1F03521E33553F89985693293614D3FC</code></pre>
         </div>
 
         <div class="callout warn">
@@ -219,7 +219,7 @@
 
         <div class="callout warn">
           <strong data-i18n="doc.s4.warnT">Envío seguro a la Papelera de reciclaje</strong>
-          <span data-i18n="doc.s4.warnB">Los elementos seleccionados en «Instaladores» y «Archivos sin uso» nunca se borran con <code>os.remove</code>: se envían en lote a la Papelera mediante <code>Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile</code> con la opción <code>SendToRecycleBin</code>. La tabla muestra hasta los 500 resultados mayores según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.</span>
+          <span data-i18n="doc.s4.warnB">Los elementos seleccionados en «Instaladores» y «Archivos sin uso» se envían a la Papelera mediante <code>SHFileOperationW</code>. Si un archivo no cabe en ella, Windows pregunta antes de borrarlo definitivamente. La tabla muestra hasta 500 resultados según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.</span>
         </div>
       </section>
 
@@ -304,7 +304,7 @@ py winsweep.py
 .\build.bat</code></pre>
         </div>
         <p data-i18n="doc.s9.p2">
-          El comando interno de <code>build.bat</code> ejecuta <code>py -m PyInstaller --noconfirm --clean --onedir --noconsole --name WinSweep --add-data "web;web" winsweep.py</code>. La resolución de rutas en <code>winsweep.py</code> comprueba <code>sys._MEIPASS</code> para localizar la carpeta <code>web/</code> tanto en desarrollo como empaquetado.
+          <code>build.bat</code> compila con PyInstaller (<code>--onedir --noconsole</code>), copia <code>LICENSE</code> y genera en <code>dist\</code> el archivo ZIP de la versión junto con su SHA-256. La resolución de rutas en <code>winsweep.py</code> comprueba <code>sys._MEIPASS</code> para localizar la carpeta <code>web/</code> tanto en desarrollo como empaquetado.
         </p>
       </section>
 
@@ -313,7 +313,7 @@ py winsweep.py
         <ul>
           <li data-i18n="doc.s10.li1"><strong>Errores de acceso en Temporales o Windows Update:</strong> rutas como <code>C:\Windows\Temp</code> o <code>C:\Windows\SoftwareDistribution\Download</code> requieren privilegios elevados. Usa el botón <em>Reiniciar como Administrador</em> en la pestaña Resumen.</li>
           <li data-i18n="doc.s10.li2"><strong>Archivos <code>thumbcache_*.db</code> o caché de navegador no eliminados:</strong> Windows Explorer mantiene bloqueadas las miniaturas activas y los navegadores bloquean su caché mientras están abiertos. Cierra el navegador antes de limpiar.</li>
-          <li data-i18n="doc.s10.li3"><strong>La interfaz no responde tras suspender el equipo:</strong> si el equipo estuvo suspendido más de 60 segundos, el vigilante cerró el servidor local por seguridad. Vuelve a abrir <code>WinSweep.exe</code>.</li>
+          <li data-i18n="doc.s10.li3"><strong>La interfaz no responde:</strong> el servidor local se cierra si pasan 60 segundos sin latidos del navegador, por ejemplo si este suspende la pestaña. Al reanudar el equipo hay un margen adicional. Vuelve a abrir <code>WinSweep.exe</code>.</li>
           <li data-i18n="doc.s10.li4"><strong>Al abrir el archivo HTML directo sale error de conexión:</strong> los archivos dentro de <code>web/</code> dependen de la API local de Python. Ejecuta siempre <code>WinSweep.exe</code> o <code>py winsweep.py</code> en lugar de abrir <code>web/index.html</code> directamente.</li>
         </ul>
       </section>
@@ -321,7 +321,7 @@ py winsweep.py
       <section id="reportar" class="doc-section">
         <h2 data-i18n="doc.s11.h2">Reportar fallos</h2>
         <p data-i18n="doc.s11.p1">
-          Si encuentras un error de permisos, un fallo de detección en alguna ruta o un problema al empaquetar, abre una incidencia en el repositorio oficial indicando tu versión de Windows (build) y el mensaje exacto de la consola de ejecución:
+          Si encuentras un error de permisos, un fallo de detección en alguna ruta o un problema al empaquetar, abre una incidencia en el repositorio oficial indicando tu versión de Windows (build) y las últimas líneas de <code>%LOCALAPPDATA%\WinSweep\winsweep.log</code> (revisa antes las rutas personales):
         </p>
         <p>
           <a href="https://github.com/WinSweep-App/WinSweep/issues" target="_blank" rel="noopener" data-i18n="doc.s11.link">Abrir incidencia en GitHub Issues →</a>
