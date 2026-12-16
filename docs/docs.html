@@ -78,7 +78,7 @@
       <section id="introduccion" class="doc-section">
         <h1 data-i18n="doc.s1.h1">Documentación técnica de WinSweep</h1>
         <p class="doc-lead" data-i18n="doc.s1.lead">
-          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.2.
+          Referencia de funcionamiento, rutas analizadas en Windows y arquitectura del proyecto para la versión v1.0.3.
         </p>
         <p data-i18n="doc.s1.p1">
           WinSweep es una utilidad portátil para Windows 10 y Windows 11 (64 bits) escrita en Python usando únicamente la librería estándar y llamadas nativas a la API Win32/Shell mediante <code>ctypes</code>, además de subprocesos de PowerShell para consultar paquetes Appx y accesos directos.
@@ -91,10 +91,10 @@
       <section id="primeros-pasos" class="doc-section">
         <h2 data-i18n="doc.s2.h2">Primeros pasos y SmartScreen</h2>
         <p data-i18n="doc.s2.p1">
-          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.2.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
+          WinSweep se distribuye en formato portátil (<code>--onedir</code>) dentro de <code>WinSweepv1.0.3.zip</code>. No modifica el Registro durante la instalación ni registra servicios en segundo plano.
         </p>
         <ol>
-          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.2.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.2/WinSweepv1.0.2.zip">GitHub Releases</a>.</li>
+          <li data-i18n="doc.s2.li1">Descarga <code>WinSweepv1.0.3.zip</code> desde <a href="https://github.com/WinSweep-App/WinSweep/releases/download/v1.0.3/WinSweepv1.0.3.zip">GitHub Releases</a>.</li>
           <li data-i18n="doc.s2.li2">Extrae el contenido completo del archivo comprimido. La carpeta <code>_internal</code> debe permanecer junto a <code>WinSweep.exe</code>.</li>
           <li data-i18n="doc.s2.li3">Ejecuta <code>WinSweep.exe</code>. Si deseas verificar la integridad del archivo antes de abrirlo, comprueba su suma SHA-256 en PowerShell:</li>
         </ol>
@@ -104,8 +104,8 @@
             <span>PowerShell</span>
             <button class="copy-btn code-copy" type="button" data-i18n="doc.copy">Copiar</button>
           </div>
-          <pre><code>(Get-FileHash .\WinSweepv1.0.2.zip -Algorithm SHA256).Hash
-# Esperado: C63365D58DC6B0970A1572CCE25DA72482CF26F33115457851A9DD4B6013F60D</code></pre>
+          <pre><code>(Get-FileHash .\WinSweepv1.0.3.zip -Algorithm SHA256).Hash
+# Esperado: 407E4B66307D6C2EE09815CD6A2B3E3C081E9E9F5ACE9BC26F0D0380535FC97E</code></pre>
         </div>
 
         <div class="callout warn">
@@ -187,6 +187,16 @@
                 <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag info" data-i18n="doc.tag.closeApp">Cerrar app</span></td>
               </tr>
               <tr>
+                <td><code>shaders</code></td>
+                <td data-i18n="doc.s3.shadersPaths">DirectX (<code>D3DSCache</code>), NVIDIA (<code>DXCache</code>, <code>GLCache</code>), AMD (<code>DxCache</code>, <code>GLCache</code>, <code>DxcCache</code>) e Intel (<code>ShaderCache</code>) en <code>%LOCALAPPDATA%</code></td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag info" data-i18n="doc.tag.optIn">Opcional</span></td>
+              </tr>
+              <tr>
+                <td><code>dev</code></td>
+                <td data-i18n="doc.s3.devPaths"><code>%LOCALAPPDATA%\pip\Cache</code>, <code>%LOCALAPPDATA%\uv\cache</code> y <code>npm-cache</code> (en <code>%LOCALAPPDATA%</code> y <code>%APPDATA%</code>)</td>
+                <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag info" data-i18n="doc.tag.optIn">Opcional</span></td>
+              </tr>
+              <tr>
                 <td><code>wupdate</code></td>
                 <td><code>%WINDIR%\SoftwareDistribution\Download</code></td>
                 <td><span class="tag danger" data-i18n="doc.tag.perm">Borrado permanente</span> <span class="tag warn" data-i18n="doc.tag.adm">Requiere Admin</span></td>
@@ -219,14 +229,14 @@
 
         <div class="callout warn">
           <strong data-i18n="doc.s4.warnT">Envío seguro a la Papelera de reciclaje</strong>
-          <span data-i18n="doc.s4.warnB">Los elementos seleccionados en «Instaladores» y «Archivos sin uso» se envían a la Papelera mediante <code>SHFileOperationW</code>. Si un archivo no cabe en ella, Windows pregunta antes de borrarlo definitivamente. La tabla muestra hasta 500 resultados según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.</span>
+          <span data-i18n="doc.s4.warnB">Los elementos seleccionados en «Instaladores» y «Archivos sin uso» se envían por lotes a la Papelera mediante la interfaz COM <code>IFileOperation</code> (con respaldo de rutas cortas 8.3 para rutas de 260 o más caracteres). Si un archivo no cabe en ella, Windows pregunta antes de borrarlo definitivamente. La tabla muestra hasta 500 resultados según el filtro activo, y cada fila permite abrir su carpeta contenedora con <code>explorer /select</code>.</span>
         </div>
       </section>
 
       <section id="programas" class="doc-section">
         <h2 data-i18n="doc.s5.h2">Gestión de programas</h2>
         <p data-i18n="doc.s5.p1">
-          El módulo <code>core/programs.py</code> unifica en una sola tabla las aplicaciones clásicas Win32 y los paquetes modernos de Microsoft Store.
+          El módulo <code>core/programs.py</code> unifica en una sola tabla las aplicaciones clásicas Win32 y los paquetes modernos de Microsoft Store. El inventario se guarda en caché en memoria para que volver a la pestaña sea instantáneo; pulsar «Actualizar» envía <code>{"forzar": true}</code> para regenerar la lista y renovar los identificadores.
         </p>
         <ul>
           <li data-i18n="doc.s5.li1"><strong>Programas Win32:</strong> lee las claves <code>Uninstall</code> en <code>HKLM\SOFTWARE</code>, <code>HKLM\SOFTWARE\WOW6432Node</code> y <code>HKCU\Software</code>, omitiendo componentes internos del sistema (<code>SystemComponent == 1</code>).</li>
@@ -274,8 +284,8 @@
 │   ├── __init__.py
 │   ├── system_info.py   # Hardware, build OS, unidades fijas y estado Administrador
 │   ├── scanner.py       # Escáner multihilo por categorías con progreso y logs
-│   ├── cleaner.py       # Limpieza permanente, Papelera, Tasklist e historial JSON
-│   └── programs.py      # Inventario Win32 + Store, UserAssist y desinstalación
+│   ├── cleaner.py       # Limpieza permanente, Papelera (IFileOperation), Tasklist e historial
+│   └── programs.py      # Inventario Win32 + Store en caché, UserAssist y desinstalación
 ├── tests/
 ├── web/                 # Interfaz web interna servida en 127.0.0.1 (empaquetada en el .exe)
 │   ├── index.html
