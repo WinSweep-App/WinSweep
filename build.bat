@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 rem Cambia VERSION en cada publicacion
-set VERSION=1.0.2
+set VERSION=1.0.3
 rem publicar.bat llama a: build.bat <version> nopause
 if not "%~1"=="" set VERSION=%~1
 set PYINSTALLER=6.22.3

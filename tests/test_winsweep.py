@@ -1,3 +1,4 @@
+import ctypes
 import http.client
 import json
 import os
@@ -115,6 +116,27 @@ class TestScanner(unittest.TestCase):
             res = scanner.resultados({"cat": "instaladores", "min_mb": "abc", "texto": None, "ext": None})
             self.assertEqual(res["total"], 3)
 
+    def test_categorias_shaders_y_dev(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = os.path.join(tmp, "local")
+            roaming = os.path.join(tmp, "roaming")
+            d3d = os.path.join(local, "D3DSCache")
+            nv = os.path.join(local, "NVIDIA", "DXCache")
+            pip_c = os.path.join(local, "pip", "Cache")
+            uv_c = os.path.join(local, "uv", "cache")
+            npm_r = os.path.join(roaming, "npm-cache")
+            for carpeta in (d3d, nv, pip_c, uv_c, npm_r):
+                os.makedirs(carpeta)
+
+            with mock.patch.object(scanner, "L", local), \
+                 mock.patch.object(scanner, "R", roaming):
+                cats = scanner.categorias()
+
+            self.assertEqual(cats["shaders"][3], "permanente")
+            self.assertEqual(set(cats["shaders"][1]), {d3d, nv})
+            self.assertEqual(cats["dev"][3], "permanente")
+            self.assertEqual(set(cats["dev"][1]), {pip_c, uv_c, npm_r})
+
 
 class TestCleaner(unittest.TestCase):
     def test_navegadores_abiertos_selectivo(self):
@@ -146,6 +168,35 @@ class TestCleaner(unittest.TestCase):
                 self.assertEqual(len(leido), 50)
                 self.assertEqual(leido[0]["idx"], 54)
 
+    def test_ruta_win32(self):
+        corta = os.path.join("C:\\", "tmp", "archivo.txt")
+        self.assertEqual(cleaner._ruta_win32(corta), os.path.abspath(corta))
+
+        larga = os.path.join("C:\\", "a" * 260, "archivo.txt")
+        self.assertEqual(cleaner._ruta_win32(larga), "\\\\?\\" + larga)
+
+        unc_larga = "\\\\servidor\\recurso\\" + ("b" * 250) + "\\archivo.txt"
+        self.assertEqual(cleaner._ruta_win32(unc_larga), "\\\\?\\UNC\\servidor\\recurso\\" + ("b" * 250) + "\\archivo.txt")
+
+    def test_crear_shell_item_fallback_ruta_larga(self):
+        ruta_larga = os.path.join("C:\\", "carpeta_" * 35, "archivo.txt")
+        short_con_prefijo = r"\\?\C:\CARPET~1\archivo.txt"
+
+        def fake_short(src, dst, size):
+            if dst is None:
+                return len(short_con_prefijo) + 1
+            dst.value = short_con_prefijo
+            return len(short_con_prefijo)
+
+        with mock.patch.object(ctypes.windll.shell32, "SHCreateItemFromParsingName",
+                               side_effect=[-2147024690, -1]) as m_sh, \
+             mock.patch.object(ctypes.windll.kernel32, "GetShortPathNameW", side_effect=fake_short):
+            cleaner._crear_shell_item(ruta_larga)
+
+        self.assertEqual(m_sh.call_count, 2)
+        self.assertEqual(m_sh.call_args_list[0][0][0].value, ruta_larga)
+        self.assertEqual(m_sh.call_args_list[1][0][0].value, r"C:\CARPET~1\archivo.txt")
+
     def test_ejecutar_limpieza_y_proteccion_propias(self):
         with tempfile.TemporaryDirectory() as tmp:
             hist = os.path.join(tmp, "historial.json")
@@ -166,7 +217,7 @@ class TestCleaner(unittest.TestCase):
             try:
                 with mock.patch.object(cleaner, "DATOS", tmp), \
                      mock.patch.object(cleaner, "HISTORIAL", hist), \
-                     mock.patch.object(cleaner, "a_papelera", return_value=None) as m_pap, \
+                     mock.patch.object(cleaner, "papelera_lote", return_value={}) as m_lote, \
                      mock.patch.object(scanner, "PROPIAS", {os.path.normcase(os.path.abspath(f_propio))}):
                     reg = cleaner.ejecutar({"ids": ["2"], "cats": ["temp"]})
 
@@ -176,7 +227,40 @@ class TestCleaner(unittest.TestCase):
                 self.assertEqual(len(reg["fallos"]), 1)
                 self.assertFalse(os.path.exists(f_temp))
                 self.assertTrue(os.path.exists(f_propio))
-                m_pap.assert_called_once_with(f_pap)
+                m_lote.assert_called_once_with([f_pap])
+            finally:
+                with scanner.CERROJO:
+                    scanner.ITEMS.clear()
+                    scanner.ITEMS.update(prev)
+
+    def test_ejecutar_papelera_lote_parcial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = os.path.join(tmp, "historial.json")
+            f_ok = os.path.join(tmp, "ok.zip")
+            f_cancel = os.path.join(tmp, "cancelado.zip")
+            for p in (f_ok, f_cancel):
+                with open(p, "wb") as f:
+                    f.write(b"12345")
+
+            with scanner.CERROJO:
+                prev = dict(scanner.ITEMS)
+                scanner.ITEMS.clear()
+                scanner.ITEMS["1"] = {"id": "1", "cat": "instaladores", "modo": "papelera", "ruta": f_ok, "tam": 5, "dias": 200, "marcas": []}
+                scanner.ITEMS["2"] = {"id": "2", "cat": "instaladores", "modo": "papelera", "ruta": f_cancel, "tam": 5, "dias": 200, "marcas": []}
+
+            try:
+                with mock.patch.object(cleaner, "DATOS", tmp), \
+                     mock.patch.object(cleaner, "HISTORIAL", hist), \
+                     mock.patch.object(cleaner, "papelera_lote",
+                                       return_value={f_cancel: "cancelado, el archivo se conserva"}) as m_lote:
+                    reg = cleaner.ejecutar({"ids": ["1", "2"], "cats": []})
+
+                m_lote.assert_called_once_with([f_ok, f_cancel])
+                self.assertEqual(reg["cantidad"], 1)
+                self.assertEqual(reg["reciclado"], 5)
+                self.assertEqual(len(reg["fallos"]), 1)
+                self.assertIn("cancelado, el archivo se conserva", reg["fallos"][0])
+                self.assertEqual({x["id"] for x in scanner.obtener_items()}, {"2"})
             finally:
                 with scanner.CERROJO:
                     scanner.ITEMS.clear()
@@ -222,6 +306,33 @@ class TestPrograms(unittest.TestCase):
             m_exec.assert_called_once_with(None, None, "MsiExec.exe", "/X{1234-5678}", None, 1)
         finally:
             programs.CACHE.pop("abc", None)
+
+    def test_listar_usa_cache_y_forzar(self):
+        with programs.CERROJO:
+            prev_inv = programs.INVENTARIO
+            prev_cache = dict(programs.CACHE)
+            programs.INVENTARIO = None
+            programs.CACHE.clear()
+        try:
+            tienda_fake = [{"n": "AppUno", "v": "1.0", "f": "AppUno.Fam"}]
+            with mock.patch.object(programs, "usos_registro", return_value=(set(), set())) as m_usos, \
+                 mock.patch.object(programs, "consultar_ps", return_value=([], tienda_fake)) as m_ps, \
+                 mock.patch("winreg.OpenKey", side_effect=OSError("sin registro")):
+                primera = programs.listar()
+                segunda = programs.listar()
+                tercera = programs.listar(forzar=True)
+
+            self.assertEqual(len(primera), 1)
+            self.assertEqual(primera[0]["nombre"], "AppUno")
+            self.assertEqual(segunda, primera)
+            self.assertEqual(m_usos.call_count, 2)
+            self.assertEqual(m_ps.call_count, 2)
+            self.assertNotEqual(tercera[0]["id"], primera[0]["id"])
+        finally:
+            with programs.CERROJO:
+                programs.INVENTARIO = prev_inv
+                programs.CACHE.clear()
+                programs.CACHE.update(prev_cache)
 
 
 class TestServidorWeb(unittest.TestCase):
@@ -286,6 +397,12 @@ class TestServidorWeb(unittest.TestCase):
         st, body = self.peticion("POST", "/comprobar", json.dumps({"cats": ["temp"]}), headers=hdr)
         self.assertEqual(st, 200)
         self.assertEqual(json.loads(body), [])
+
+        with mock.patch.object(programs, "listar", return_value=[]) as m_prog:
+            st, body = self.peticion("POST", "/programas", json.dumps({"forzar": True}), headers=hdr)
+            self.assertEqual(st, 200)
+            self.assertEqual(json.loads(body), [])
+            m_prog.assert_called_once_with(True)
 
 
 if __name__ == "__main__":

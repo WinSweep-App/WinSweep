@@ -1,4 +1,4 @@
-import ctypes, json, os, stat, subprocess, threading, time
+import ctypes, json, os, stat, subprocess, threading, time, uuid
 from ctypes import wintypes
 from . import scanner
 
@@ -22,31 +22,116 @@ def navegadores_abiertos(cats=None):
         return []
     return [n for n in objetivos if f'"{n}.exe"' in salida]
 
-class OperacionShell(ctypes.Structure):     # SHFILEOPSTRUCTW (64 bits)
-    _fields_ = [("hwnd", wintypes.HWND), ("funcion", wintypes.UINT), ("origen", ctypes.c_void_p),
-                ("destino", ctypes.c_void_p), ("flags", wintypes.WORD), ("abortado", wintypes.BOOL),
-                ("mapa", ctypes.c_void_p), ("titulo", ctypes.c_void_p)]
-
 # FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOF_WANTNUKEWARNING
 # El último hace que Windows pregunte antes de borrar para siempre lo que no cabe en la Papelera.
 FLAGS_PAPELERA = 0x0004 | 0x0010 | 0x0040 | 0x0400 | 0x4000
+CLSCTX_LOCAL = 0x1 | 0x2 | 0x4     # CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER
+
+class GUID(ctypes.Structure):
+    _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD),
+                ("Data3", wintypes.WORD), ("Data4", ctypes.c_ubyte * 8)]
+
+def _guid(texto):
+    return GUID.from_buffer_copy(uuid.UUID(texto).bytes_le)
+
+CLSID_FILE_OPERATION = _guid("{3AD05575-8857-4850-9277-11B85BDB8E09}")
+IID_IFILE_OPERATION = _guid("{947AAB5F-0A5C-4C13-B4D6-4BF7836FC9F8}")
+IID_ISHELL_ITEM = _guid("{43826D1E-E718-42EE-BC55-A1E261C37BFE}")
+
+def _ruta_win32(ruta):
+    abs_ruta = os.path.abspath(ruta)
+    if len(abs_ruta) >= 260 and not abs_ruta.startswith("\\\\?\\"):
+        if abs_ruta.startswith("\\\\"):
+            return "\\\\?\\UNC\\" + abs_ruta[2:]
+        return "\\\\?\\" + abs_ruta
+    return abs_ruta
+
+def _vtable(ptr):
+    return ctypes.cast(ctypes.cast(ptr, ctypes.POINTER(ctypes.c_void_p)).contents, ctypes.POINTER(ctypes.c_void_p))
+
+def _liberar_com(ptr):
+    if ptr and ptr.value:
+        ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(_vtable(ptr)[2])(ptr)
+
+def _crear_shell_item(ruta):
+    psi = ctypes.c_void_p()
+    sh_crear = ctypes.windll.shell32.SHCreateItemFromParsingName
+    hr = sh_crear(ctypes.c_wchar_p(ruta), None, ctypes.byref(IID_ISHELL_ITEM), ctypes.byref(psi))
+    if hr < 0 and len(ruta) >= 260:
+        largo_buf = _ruta_win32(ruta)
+        n = ctypes.windll.kernel32.GetShortPathNameW(ctypes.c_wchar_p(largo_buf), None, 0)
+        if n:
+            buf = ctypes.create_unicode_buffer(n)
+            if ctypes.windll.kernel32.GetShortPathNameW(ctypes.c_wchar_p(largo_buf), buf, n):
+                corta = buf.value
+                if corta.startswith("\\\\?\\UNC\\"):
+                    corta = "\\\\" + corta[8:]
+                elif corta.startswith("\\\\?\\"):
+                    corta = corta[4:]
+                if len(corta) < 260:
+                    hr = sh_crear(ctypes.c_wchar_p(corta), None, ctypes.byref(IID_ISHELL_ITEM), ctypes.byref(psi))
+    return (psi if hr >= 0 and psi.value else None), hr
+
+def papelera_lote(rutas):
+    """Envía una lista de archivos a la Papelera en un solo lote. Devuelve {ruta: motivo_error}."""
+    rutas = list(rutas)
+    if not rutas:
+        return {}
+    errores = {}
+    com = ctypes.windll.ole32.CoInitializeEx(None, 2)
+    pfo = ctypes.c_void_p()
+    try:
+        hr = ctypes.windll.ole32.CoCreateInstance(
+            ctypes.byref(CLSID_FILE_OPERATION), None, ctypes.c_ulong(CLSCTX_LOCAL),
+            ctypes.byref(IID_IFILE_OPERATION), ctypes.byref(pfo))
+        if hr < 0 or not pfo.value:
+            return {r: "no se pudo iniciar la Papelera" for r in rutas}
+
+        vt = _vtable(pfo)
+        set_flags = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, wintypes.DWORD)(vt[5])
+        delete_item = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(vt[18])
+        perform_ops = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(vt[21])
+        get_aborted = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL))(vt[22])
+
+        if set_flags(pfo, FLAGS_PAPELERA) < 0:
+            return {r: "no se pudo configurar la Papelera" for r in rutas}
+
+        encolados = []
+        for ruta in rutas:
+            psi, _ = _crear_shell_item(ruta)
+            if not psi:
+                motivo = ("ruta demasiado larga o inaccesible para la Papelera (no se ha borrado)"
+                          if len(ruta) >= 260 else "no se pudo preparar para la Papelera")
+                errores[ruta] = motivo
+                continue
+            try:
+                if delete_item(pfo, psi, None) < 0:
+                    errores[ruta] = "no se pudo encolar para la Papelera"
+                else:
+                    encolados.append(ruta)
+            finally:
+                _liberar_com(psi)
+
+        if not encolados:
+            return errores
+
+        hr_op = perform_ops(pfo)
+        abortado = wintypes.BOOL(False)
+        get_aborted(pfo, ctypes.byref(abortado))
+        cancelado = bool(abortado.value) or ((hr_op & 0xFFFFFFFF) in (0x800704C7, 0x80270000))
+
+        for ruta in encolados:
+            if os.path.lexists(_ruta_win32(ruta)):
+                errores[ruta] = "cancelado, el archivo se conserva" if cancelado else "no se pudo enviar a la Papelera"
+        return errores
+    finally:
+        _liberar_com(pfo)
+        if com >= 0:
+            ctypes.windll.ole32.CoUninitialize()
 
 def a_papelera(ruta):
     """Envía un archivo a la Papelera. Devuelve None si sale bien o el motivo del fallo."""
-    if len(ruta) >= 260:
-        return "ruta demasiado larga para la Papelera (no se ha borrado)"
-    origen = ctypes.create_unicode_buffer(ruta + "\0")     # la API exige doble nulo final
-    op = OperacionShell(funcion=3, origen=ctypes.addressof(origen), flags=FLAGS_PAPELERA)   # 3 = FO_DELETE
-    com = ctypes.windll.ole32.CoInitializeEx(None, 2)
-    try:
-        codigo = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
-    finally:
-        if com >= 0:
-            ctypes.windll.ole32.CoUninitialize()
-    if op.abortado:
-        return "cancelado, el archivo se conserva"
-    if codigo or os.path.lexists(ruta):
-        return "no se pudo enviar a la Papelera"
+    return papelera_lote([ruta]).get(ruta)
 
 def historial():
     try:
@@ -89,6 +174,7 @@ def ejecutar(d):
     elegidos = [x for x in scanner.obtener_items()
                 if x["modo"] != "info" and (x["id"] in ids or (x["cat"] in cats and x["modo"] == "permanente"))]
     hechos, fallos, liberado, reciclado = [], [], 0, 0
+    para_papelera = []
     usa_com = any(x["modo"] == "papelera" for x in elegidos)
     com = ctypes.windll.ole32.CoInitializeEx(None, 2) if usa_com else -1
     try:
@@ -97,28 +183,36 @@ def ejecutar(d):
             try:
                 if os.path.normcase(os.path.abspath(ruta)) in scanner.PROPIAS:
                     raise OSError("archivo protegido de la aplicación")
-                if os.lstat(ruta).st_file_attributes & scanner.OCULTOS:
+                ruta_fs = _ruta_win32(ruta)
+                if os.lstat(ruta_fs).st_file_attributes & scanner.OCULTOS:
                     raise OSError("es un enlace o está en la nube")
                 if x["modo"] == "papelera":
-                    motivo = a_papelera(ruta)
-                    if motivo:
-                        fallos.append(f"{ruta}: {motivo}")
-                        continue
-                    reciclado += x["tam"]
+                    para_papelera.append(x)
                 else:
                     try:
-                        os.remove(ruta)
+                        os.remove(ruta_fs)
                     except PermissionError:
-                        os.chmod(ruta, stat.S_IWRITE)
-                        os.remove(ruta)
+                        os.chmod(ruta_fs, stat.S_IWRITE)
+                        os.remove(ruta_fs)
                     liberado += x["tam"]
-                hechos.append(ruta)
-                scanner.quitar_item(x["id"])
+                    hechos.append(ruta)
+                    scanner.quitar_item(x["id"])
             except PermissionError:
                 motivo = "En uso por Windows Explorer" if "thumbcache_" in ruta.lower() else "En uso o sin permisos"
                 fallos.append(f"{ruta}: {motivo}")
             except OSError as e:
                 fallos.append(f"{ruta}: {e.strerror or e}")
+        if para_papelera:
+            errores = papelera_lote([x["ruta"] for x in para_papelera])
+            for x in para_papelera:
+                ruta = x["ruta"]
+                motivo = errores.get(ruta)
+                if motivo:
+                    fallos.append(f"{ruta}: {motivo}")
+                else:
+                    reciclado += x["tam"]
+                    hechos.append(ruta)
+                    scanner.quitar_item(x["id"])
     finally:                            # se registra lo hecho aunque algo falle a mitad
         if com >= 0:
             ctypes.windll.ole32.CoUninitialize()
@@ -157,6 +251,6 @@ def abrir(ident):
     if not item:
         raise RuntimeError("La lista ha cambiado: vuelve a escanear")
     ruta = item["ruta"]
-    if not os.path.lexists(ruta):
+    if not os.path.lexists(_ruta_win32(ruta)):
         raise RuntimeError("El archivo ya no existe")
     subprocess.Popen(f'explorer /select,"{ruta}"')

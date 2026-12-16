@@ -1,7 +1,10 @@
-import base64, codecs, ctypes, json, os, re, subprocess, uuid, winreg
+import base64, codecs, ctypes, json, os, re, subprocess, threading, uuid, winreg
 from . import scanner
 
 CACHE = {}
+INVENTARIO = None
+CERROJO = threading.Lock()
+CARGANDO = threading.Lock()
 # nombres de accesos directos demasiado comunes para atribuirlos a un programa
 GENERICOS = {"help", "ayuda", "update", "updater", "launcher", "readme", "manual", "website", "settings",
              "config", "support", "install", "installer", "windows", "microsoft", "application"}
@@ -102,55 +105,69 @@ def leer_programa(clave, nombre_clave, rutas, nombres, raices):
             "tam": tam, "origen": "Win32", "estado": "Usado" if usado else "Sin registro",
             "orden": str(d.get("UninstallString") or d.get("QuietUninstallString") or "")}
 
-def listar():
-    rutas, atajos = usos_registro()
-    destinos, tienda = consultar_ps(atajos)
-    rutas |= {str(t).lower() for t in destinos if t}
-    nombres = atajos | {os.path.splitext(os.path.basename(r))[0] for r in rutas}
-    nombres = {n for n in nombres if len(n) > 3 and n not in GENERICOS
-               and not n.startswith(("uninstall", "desinstalar", "setup"))}
-    apps = {}
-    # carpetas comunes: si un programa las declara como propias, no prueban que se haya usado
-    raices = {os.environ.get(v, "").rstrip("\\").lower() for v in
-              ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA", "APPDATA",
-               "ProgramData", "WINDIR", "SystemDrive", "USERPROFILE")}
-    sub = r"Microsoft\Windows\CurrentVersion\Uninstall"
-    for hive, base in ((winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\"),
-                       (winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\"),
-                       (winreg.HKEY_CURRENT_USER, "Software\\")):
-        try:
-            with winreg.OpenKey(hive, base + sub) as k:
-                for i in range(winreg.QueryInfoKey(k)[0]):
-                    try:                        # una subclave ilegible no corta el resto
-                        app = leer_programa(k, winreg.EnumKey(k, i), rutas, nombres, raices)
-                    except OSError:
-                        continue
-                    if app:
-                        apps[(app["nombre"].lower(), app["version"])] = app
-        except OSError:
-            pass
-    for a in tienda:
-        if not isinstance(a, dict):
-            continue
-        fam, nom = a.get("f"), a.get("n")
-        if not fam or not nom:
-            continue
-        usado = any(r.startswith(fam.lower() + "!") for r in rutas)
-        apps["store:" + fam] = {"nombre": nom, "version": str(a.get("v") or ""), "editor": "", "fecha": "", "tam": 0,
-                                "origen": "Microsoft Store", "estado": "Usado" if usado else "Sin registro",
-                                "orden": "ms-settings:appsfeatures"}
-    CACHE.clear()
-    res = []
-    for p in apps.values():
-        ident = uuid.uuid4().hex     # una lista antigua no puede apuntar a otro programa
-        CACHE[ident] = p.pop("orden")
-        res.append({**p, "id": ident, "desinstalable": bool(CACHE[ident])})
-    return res
+def listar(forzar=False):
+    global INVENTARIO
+    with CERROJO:
+        if INVENTARIO is not None and not forzar:
+            return [dict(p) for p in INVENTARIO]
+    with CARGANDO:
+        with CERROJO:
+            if INVENTARIO is not None and not forzar:
+                return [dict(p) for p in INVENTARIO]
+        rutas, atajos = usos_registro()
+        destinos, tienda = consultar_ps(atajos)
+        rutas |= {str(t).lower() for t in destinos if t}
+        nombres = atajos | {os.path.splitext(os.path.basename(r))[0] for r in rutas}
+        nombres = {n for n in nombres if len(n) > 3 and n not in GENERICOS
+                   and not n.startswith(("uninstall", "desinstalar", "setup"))}
+        apps = {}
+        # carpetas comunes: si un programa las declara como propias, no prueban que se haya usado
+        raices = {os.environ.get(v, "").rstrip("\\").lower() for v in
+                  ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA", "APPDATA",
+                   "ProgramData", "WINDIR", "SystemDrive", "USERPROFILE")}
+        sub = r"Microsoft\Windows\CurrentVersion\Uninstall"
+        for hive, base in ((winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\"),
+                           (winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\"),
+                           (winreg.HKEY_CURRENT_USER, "Software\\")):
+            try:
+                with winreg.OpenKey(hive, base + sub) as k:
+                    for i in range(winreg.QueryInfoKey(k)[0]):
+                        try:                        # una subclave ilegible no corta el resto
+                            app = leer_programa(k, winreg.EnumKey(k, i), rutas, nombres, raices)
+                        except OSError:
+                            continue
+                        if app:
+                            apps[(app["nombre"].lower(), app["version"])] = app
+            except OSError:
+                pass
+        for a in tienda:
+            if not isinstance(a, dict):
+                continue
+            fam, nom = a.get("f"), a.get("n")
+            if not fam or not nom:
+                continue
+            usado = any(r.startswith(fam.lower() + "!") for r in rutas)
+            apps["store:" + fam] = {"nombre": nom, "version": str(a.get("v") or ""), "editor": "", "fecha": "", "tam": 0,
+                                    "origen": "Microsoft Store", "estado": "Usado" if usado else "Sin registro",
+                                    "orden": "ms-settings:appsfeatures"}
+        res, nuevo_cache = [], {}
+        for p in apps.values():
+            ident = uuid.uuid4().hex     # una lista antigua no puede apuntar a otro programa
+            orden = p.pop("orden")
+            nuevo_cache[ident] = orden
+            res.append({**p, "id": ident, "desinstalable": bool(orden)})
+        with CERROJO:
+            CACHE.clear()
+            CACHE.update(nuevo_cache)
+            INVENTARIO = [dict(x) for x in res]
+        return res
 
 def desinstalar(ident):
-    if not CACHE.get(ident):
+    with CERROJO:
+        orden_raw = CACHE.get(ident)
+    if not orden_raw:
         raise RuntimeError("Actualiza la lista de programas")
-    orden = os.path.expandvars(CACHE[ident]).strip()
+    orden = os.path.expandvars(orden_raw).strip()
     if orden.startswith("ms-settings:"):
         return os.startfile(orden)
     orden = re.sub(r'(?i)(msiexec(?:\.exe)?"?\s+)/I\s*(?=\{)', r"\1/X", orden)

@@ -3,6 +3,7 @@
 param([switch]$Prueba)      # -Prueba: sin cuenta atras ni espera de la web (solo para tests)
 
 $ErrorActionPreference = 'Continue'      # los comandos externos se comprueban con $LASTEXITCODE
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $RAIZ = $PSScriptRoot
 Set-Location -LiteralPath $RAIZ
 $REPO = 'WinSweep-App/WinSweep'
@@ -76,12 +77,19 @@ try {
     if ((Codigo git @('rev-parse', '-q', '--verify', "refs/tags/$tag")) -eq 0 -or (Salida git @('ls-remote', '--tags', 'origin', $tag)) -or
         (Codigo gh @('release', 'view', $tag, '--repo', $REPO)) -eq 0) { throw "La version $tag ya existe." }
     $cambios = if ($previa) { Salida git @('log', "$previa..HEAD", '--no-merges', '--pretty=format:- %s', '-n', '30') } else { '' }
+    if (-not $cambios) {
+        $notaManual = (Read-Host 'Sin commits previos desde la ultima release. Resumen de cambios (Enter para omitir)').Trim()
+        if ($notaManual) { $cambios = "- $notaManual" }
+    }
 
     Paso "Actualizando la version a $ver y compilando"
     Reemplazar 'web/index.html' '<small>v[\d.]+</small>' "<small>v$ver</small>" -Obligatorio
     Reemplazar 'build.bat' '(?m)^set VERSION=[^\r\n]*' "set VERSION=$ver" -Obligatorio
     & cmd.exe /c "build.bat $ver nopause"
     if ($LASTEXITCODE -ne 0) { throw 'La compilacion ha fallado (mira los mensajes de arriba). No se ha publicado nada.' }
+    foreach ($f in 'dist/WinSweep/WinSweep.exe', 'dist/WinSweep/LICENSE', 'dist/WinSweep/_internal/web/index.html') {
+        if (-not (Test-Path -LiteralPath (Ruta $f))) { throw "Falta '$f' en el compilado." }
+    }
     $zip = Ruta "dist/WinSweepv$ver.zip"
     $shaTxt = "$zip.sha256.txt"
     if (-not (Test-Path -LiteralPath $zip) -or -not (Test-Path -LiteralPath $shaTxt)) { throw 'No se ha generado el ZIP o su SHA-256.' }
@@ -110,7 +118,7 @@ try {
 
     Paso 'Subiendo el codigo'
     Run git @('add', '-A', '--', '.', ':!README.md', ':!docs')
-    $binarios = (Salida git @('diff', '--cached', '--name-only')) -split '\r?\n' | Where-Object { $_ -match '\.(zip|exe|dll)$' }
+    $binarios = (Salida git @('diff', '--cached', '--name-only')) -split '\r?\n' | Where-Object { $_ -match '\.(zip|exe|dll|pyd)$' }
     if ($binarios) { Run git @('reset', '--quiet'); throw "Iba a subir binarios al repositorio: $binarios" }
     if ((Codigo git @('diff', '--cached', '--quiet')) -ne 0) { Run git @('commit', '-m', "WinSweep $tag") }
     Run git @('push')
@@ -125,6 +133,7 @@ try {
     Run git @('add', 'README.md', 'docs')
     if ((Codigo git @('diff', '--cached', '--quiet')) -ne 0) { Run git @('commit', '-m', "Docs: $tag") }
     Run git @('push')
+    Run git @('fetch', '--quiet', '--tags')
 
     Paso 'Verificando'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "winsweep-$ver"

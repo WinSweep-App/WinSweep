@@ -55,7 +55,7 @@ RUTAS = {
     "/papelera": lambda d: cleaner.papelera(d.get("vaciar", False)),
     "/historial": lambda d: cleaner.historial(),
     "/abrir-ubicacion": lambda d: cleaner.abrir(d.get("id")),
-    "/programas": lambda d: programs.listar(),
+    "/programas": lambda d: programs.listar(bool(d.get("forzar"))),
     "/desinstalar": lambda d: programs.desinstalar(d.get("id")),
     "/ajustes-apps": lambda d: os.startfile("ms-settings:appsfeatures"),
 }
@@ -93,6 +93,14 @@ class Web(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def drenar(self, limite=65536):
+        try:
+            largo = int(self.headers.get("Content-Length") or 0)
+            if 0 < largo <= limite:
+                self.rfile.read(largo)
+        except (ValueError, OSError):
+            pass
+
     def enviar(self, cuerpo, tipo="application/json", codigo=200):
         datos = cuerpo if isinstance(cuerpo, bytes) else json.dumps(cuerpo).encode()
         self.send_response(codigo)
@@ -119,11 +127,14 @@ class Web(BaseHTTPRequestHandler):
     def do_POST(self):
         global latido, ocupado
         if not self.host_ok() or self.headers.get("X-Token") != TOKEN:
+            self.drenar()
             return self.enviar({}, codigo=403)
         latido = time.time()
         if self.path == "/heartbeat":
+            self.drenar()
             return self.enviar({})
         if self.path == "/admin":
+            self.drenar()
             if cleaner.OCUPADO.locked():      # reiniciar cortaría la limpieza a medias
                 return self.enviar({"error": "Espera a que termine la limpieza"}, codigo=409)
             if not elevar():
@@ -132,6 +143,7 @@ class Web(BaseHTTPRequestHandler):
             self.enviar({})
             return threading.Thread(target=self.server.shutdown).start()
         if self.path not in RUTAS:
+            self.drenar()
             return self.enviar({}, codigo=404)
         try:
             largo = max(0, int(self.headers.get("Content-Length") or 0))

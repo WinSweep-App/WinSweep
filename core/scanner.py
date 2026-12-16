@@ -76,6 +76,9 @@ def categorias():
     nav += g(L, r"Mozilla\Firefox\Profiles\*\cache2")
     apps = g(R, *[f"discord\\{c}" for c in cache], r"Microsoft\Teams\Cache") + g(
         L, r"Spotify\Storage", r"Packages\MSTeams_*\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache")
+    shaders = g(L, r"D3DSCache", r"NVIDIA\DXCache", r"NVIDIA\GLCache",
+                r"AMD\DxCache", r"AMD\GLCache", r"AMD\DxcCache", r"Intel\ShaderCache")
+    dev = g(L, r"pip\Cache", r"uv\cache", r"npm-cache") + g(R, r"npm-cache")
     wer = os.path.join(E["PROGRAMDATA"], r"Microsoft\Windows\WER")
     docs = [carpeta("Personal", "Documents"), carpeta("Desktop", "Desktop"), DESCARGAS]
     # id: (título, carpetas, extensiones o prefijo, modo)
@@ -85,6 +88,8 @@ def categorias():
         "errores": ("Informes de errores", [os.path.join(L, "CrashDumps"), wer], None, "permanente"),
         "navegadores": ("Navegadores", nav, None, "permanente"),
         "apps": ("Discord, Spotify y Teams", apps, None, "permanente"),
+        "shaders": ("Caché de shaders", shaders, None, "permanente"),
+        "dev": ("Cachés de desarrollo", dev, None, "permanente"),
         "wupdate": ("Descargas de Windows Update", [os.path.join(W, r"SoftwareDistribution\Download")], None, "permanente"),
         "prefetch": ("Prefetch (solo informativo)", [os.path.join(W, "Prefetch")], None, "info"),
         "instaladores": ("Instaladores antiguos", [DESCARGAS],

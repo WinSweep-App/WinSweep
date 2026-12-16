@@ -18,6 +18,8 @@ const META = {temp: ['papelera', 'Archivos temporales del usuario y de Windows.'
   errores: ['escudo', 'Volcados e informes de fallos antiguos.', 'Seguro'],
   navegadores: ['globo', 'Caché de Chrome, Edge, Brave, Opera y Firefox.', 'Cierra navegador'],
   apps: ['programas', 'Caché de Discord, Spotify y Teams.', 'Cierra la app'],
+  shaders: ['rayo', 'Caché gráfica de DirectX, NVIDIA, AMD e Intel; se regenera al usar juegos o apps 3D.', 'Opcional'],
+  dev: ['programas', 'Caché de paquetes de pip, uv y npm (no borra proyectos ni entornos).', 'Opcional'],
   wupdate: ['historial', 'Actualizaciones ya descargadas por Windows Update.', 'Requiere Admin'],
   prefetch: ['rayo', 'Datos de arranque de programas.', 'Solo lectura'],
   instaladores: ['archivos', 'Instaladores y comprimidos antiguos de Descargas.', 'Revisar'],
@@ -82,7 +84,7 @@ const vistas = {
     <div class="rejilla">${PRESETS.map((p, i) => `<button class="tarjeta" data-p="${i}">${icono(p[2])}<b>${p[0]}</b>${p[1]}</button>`).join('')}</div>
     <div class="filtros"><label>Sin actividad (días) <input id="dias" type="number" value="${esc(dias)}" min="1"></label><label>Temporales de más de (días) <input id="dtemp" type="number" value="${esc(dtemp)}" min="0"></label><button id="escanear" class="primario">Escanear</button><button id="cancelar">Cancelar</button></div>
     <div class="barra"><i id="pct"></i></div><p id="estado"></p>
-    ${resumen.map(c => { const [ico, desc, riesgo] = META[c.id]; return `<div class="fila">${icono(ico)}<div><b>${esc(c.titulo)}</b> <span class="badge ${riesgo === 'Seguro' ? 'ok' : ''}">${riesgo}</span><p>${desc}</p></div><span>${tam(c.tam)}<br><small>${c.cantidad} archivos</small></span>${c.modo === 'permanente' ? `<input type="checkbox" class="sw" aria-label="${esc(c.titulo)}" data-c="${c.id}" ${cats.has(c.id) ? 'checked' : ''}>` : c.modo === 'papelera' ? `<button data-ver="${c.id}">Revisar</button>` : ''}</div>` }).join('')}
+    ${resumen.map(c => { const [ico, desc, riesgo] = META[c.id] || ['archivos', '', 'Opcional']; return `<div class="fila">${icono(ico)}<div><b>${esc(c.titulo)}</b> <span class="badge ${riesgo === 'Seguro' ? 'ok' : ''}">${riesgo}</span><p>${desc}</p></div><span>${tam(c.tam)}<br><small>${c.cantidad} archivos</small></span>${c.modo === 'permanente' ? `<input type="checkbox" class="sw" aria-label="${esc(c.titulo)}" data-c="${c.id}" ${cats.has(c.id) ? 'checked' : ''}>` : c.modo === 'papelera' ? `<button data-ver="${c.id}">Revisar</button>` : ''}</div>` }).join('')}
     <details class="consola" open><summary>Consola de ejecución</summary><div id="log"></div></details>`;
     $('#dias').oninput = e => dias = e.target.value;
     $('#dtemp').oninput = e => dtemp = e.target.value;
@@ -167,9 +169,9 @@ const vistas = {
     v.querySelectorAll('.filtros > *').forEach(e => e.oninput = () => { clearTimeout(pausa); pausa = setTimeout(cargar, 250) });
     cargar();
   },
-  async programas(v) {
+  async programas(v, forzar = false) {
     v.innerHTML = '<h2>Programas instalados</h2><p>Cargando…</p>';
-    const mio = turno, lista = await api('/programas');
+    const mio = turno, lista = await api('/programas', {forzar: Boolean(forzar)});
     if (mio !== turno) return;
     v.innerHTML = `<h2>Programas instalados</h2><p>“Sin registro” es una pista, no una prueba de que no lo uses.</p>
     <div class="filtros"><input id="bp" placeholder="Buscar">
@@ -197,7 +199,7 @@ const vistas = {
     };
     v.querySelectorAll('th[data-k]').forEach(h => h.onclick = () => { sentido = clave === h.dataset.k ? -sentido : 1; clave = h.dataset.k; pintar() });
     $('#bp').oninput = pintar; $('#fuso').onchange = pintar; $('#forigen').onchange = pintar;
-    $('#recargar_p').onclick = () => ir('programas');
+    $('#recargar_p').onclick = () => ir('programas', true);
     $('#aj').onclick = () => api('/ajustes-apps'); pintar();
   },
   async historial(v) {
